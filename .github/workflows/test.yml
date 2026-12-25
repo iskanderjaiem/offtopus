@@ -15,3 +15,7 @@ jobs:
           node-version: 24
       - run: npm test
       - run: npm run pack
+      - name: Use the package in Chrome
+        run: |
+          unzip -q dist/*.zip -d dist/package
+          npm run test:browser -- dist/package

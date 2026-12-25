@@ -325,6 +325,7 @@ export default {
     listTitle: 'My Chrome extensions:',
     sort: 'Sorting', sortText: 'Puts every extension back in its original group.', sortDo: 'Sort again',
     lang: 'Language', langText: 'For the interface and for voice.', langAuto: 'Same as Chrome',
+    about: 'Open source, under the GPL-3.0 licence. The code and the known problems are on GitHub.', issue: 'Report a problem', source: 'Source code',
   },
 
   notice: {

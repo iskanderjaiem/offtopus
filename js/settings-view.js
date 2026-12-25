@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from '../lib/preact.js';
 import { sitesIn } from './habits.js';
 import { L, LANGS } from './lang.js';
-import { IS_POPUP, S, allow, allowed, canWatchSites, copyList, forgetHabits, nameOfKey, openCopy, openFull, openShortcuts, refresh, resetGroups, saveCopy, saveSettings, set, unpin } from './state.js';
+import { IS_POPUP, S, allow, allowed, canWatchSites, copyList, forgetHabits, nameOfKey, openCopy, openFull, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, unpin } from './state.js';
 import { Icon, Switch } from './parts.js';
 import { bare } from './store.js';
 import { canListen, installLocalVoice, localVoice } from './voice.js';
@@ -56,6 +56,12 @@ function Language() {
     <select value=${S.settings.lang} aria-label=${T.lang} onChange=${pick}><option value="">${T.langAuto}</option>${LANGS.map(({ code, label }) => html`<option key=${code} value=${code}>${label}</option>`)}</select></div>`;
 }
 
+function About() {
+  const T = L.settings;
+  return html`<div class="setting about"><${Icon} name="code" size=${20}/><div><h2>Offtopus ${chrome.runtime.getManifest().version}</h2><p>${T.about}</p>
+    <div class="pair-buttons"><button type="button" class="soft" onClick=${openIssue}>${T.issue}</button><button type="button" class="soft" onClick=${openSource}>${T.source}</button></div></div></div>`;
+}
+
 export function SettingsView() {
   const s = S.settings;
   const shops = Object.keys(S.shops);
@@ -78,5 +84,6 @@ export function SettingsView() {
     <${Copy}/>
     <div class="setting"><${Icon} name="puzzle" size=${20}/><div><h2>${T.sort}</h2><p>${T.sortText}</p></div><button type="button" class="soft" onClick=${resetGroups}>${T.sortDo}</button></div>
     <${Language}/>
+    <${About}/>
   </div>`;
 }

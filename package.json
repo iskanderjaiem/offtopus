@@ -9,6 +9,7 @@
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",
+    "test:browser": "node tests/browser.mjs",
     "pack": "sh scripts/pack.sh"
   },
   "engines": {
