@@ -10,7 +10,9 @@ import { everywhere, rightsOf } from './rights.js';
 import { S, addGroup, allModes, allowed, describeMode, editGroup, groupOf, groupSooner, holdToast, keepChanges, modeChanged, modeSooner, moveTo, openDetails, openOptions, openStore, placeOf, protect, removeGroup, removeMode, ruleHere, set, setBoot, setHours, setHoursOf, setMinuterie, setRule, siteHere, star, startWeighing, syncNotes, uninstall, writeNote } from './state.js';
 import { since } from './words.js';
 
-export const Icon = ({ name, size = 18 }) => html`<svg class="icon" width=${size} height=${size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d=${GLYPHS[name] || GLYPHS.star}/></svg>`;
+// From right to left, “next” is on the left.
+const OTHER_WAY = { left: 'right', right: 'left' };
+export const Icon = ({ name, size = 18 }) => html`<svg class="icon" width=${size} height=${size} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d=${GLYPHS[(L.dir === 'rtl' && OTHER_WAY[name]) || name] || GLYPHS.star}/></svg>`;
 
 export const Switch = ({ on, partial, label, disabled, onFlip }) => html`
   <button type="button" role="switch" class=${`switch${partial ? ' partial' : ''}`} aria-checked=${String(Boolean(on))} aria-label=${label} title=${label} disabled=${disabled} onClick=${onFlip}><i></i></button>`;
@@ -106,7 +108,6 @@ function SitePage({ id, names }) {
 }
 
 // What it weighs, what Chrome says about its permissions, in its own words, then what it does not say.
-const capital = (text) => text[0].toLocaleUpperCase(L.code) + text.slice(1);
 function SeesPage({ id }) {
   const e = S.byId.get(id);
   const [list, setList] = useState(null);
@@ -114,7 +115,7 @@ function SeesPage({ id }) {
   useEffect(() => { if (list) document.querySelector('.menu button')?.focus({ preventScroll: true }); }, [list]);
   if (!list || !e) return null;
   const weighs = e.enabled && e.mayDisable && !keepsTabs(e);
-  const all = [...list, ...rightsOf(e).map((r) => capital(L.rights[r](everywhere(e))))];
+  const all = [...list, ...rightsOf(e).map((r) => L.rights[r](everywhere(e)))].map((text) => L.capital(text));
   return html`<p class="menu-title">${L.menu.sees}</p>
     ${all.length ? html`<ul class="sees">${all.map((text) => html`<li key=${text}>${text}</li>`)}</ul>` : html`<p class="menu-note">${L.menu.seesNothing}</p>`}
     <hr/>
@@ -209,7 +210,7 @@ export function Menu() {
       const above = m.box.top - height - 6;
       const most = innerHeight - height - 8;
       side.current ??= below <= most || above < 8 ? 'below' : 'above';
-      el.style.left = `${Math.max(8, Math.min(m.box.right - width, innerWidth - width - 8))}px`;
+      el.style.left = `${Math.max(8, Math.min(L.dir === 'rtl' ? m.box.left : m.box.right - width, innerWidth - width - 8))}px`;
       el.style.top = `${Math.max(8, Math.min(side.current === 'below' ? below : above, most))}px`;
     };
     place();
@@ -234,7 +235,8 @@ export function Menu() {
   const keys = (ev) => {
     if (ev.target.matches('input, select') && ev.key !== 'Escape') return;
     const items = [...ref.current.querySelectorAll('button')];
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[ev.key];
+    const ahead = L.dir === 'rtl' ? -1 : 1;
+    const step = { ArrowDown: 1, ArrowRight: ahead, ArrowUp: -1, ArrowLeft: -ahead }[ev.key];
     if (step) { ev.preventDefault(); items.at((items.indexOf(document.activeElement) + step) % items.length).focus(); }
     if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); set({ menu: null }); m.anchor.focus(); }
   };

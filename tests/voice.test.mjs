@@ -17,6 +17,7 @@ globalThis.SpeechRecognition = class {
   abort() {}
 };
 const { listen } = await import('../js/voice.js');
+const { speak } = await import('../js/lang.js');
 
 let n = 0;
 let failed = 0;
@@ -36,6 +37,14 @@ await check('en-ZW', 'unavailable', 'en-ZW,en-US');
 await check('fr-FR', 'unavailable', 'en-US');
 await check('en-GB', 'available', 'en-US here');
 await check(undefined, 'unavailable', 'en-US');
+KNOWN.push('pt-PT', 'pt-BR', 'nb-NO', 'zh-TW');
+await speak('pt');
+await check('pt-PT', 'unavailable', 'pt-PT');
+await speak('no');
+await check('nb', 'unavailable', 'nb-NO');
+await speak('zh_TW');
+await check('zh-CN', 'unavailable', 'zh-TW');
+await speak('en');
 KNOWN.length = 0;
 await check('en-GB', 'unavailable', 'en-GB,en-US', 'language-not-supported');
 console.log(`${n - failed} of ${n} correct`);

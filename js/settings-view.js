@@ -33,7 +33,7 @@ function Sites() {
   const nameOf = (k) => nameOfKey(k) || (k[0] === 'g' ? T.goneGroup : T.goneExt);
   const say = (keys) => {
     const [on, off] = [false, true].map((cut) => L.listOf(keys.filter((k) => (k[0] === '-') === cut).map((k) => nameOf(bare(k))), 4));
-    return [on, off && T.without(off)].filter(Boolean).join(', ');
+    return [on, off && T.without(off)].filter(Boolean).join(L.comma);
   };
   return html`<div class="setting"><${Icon} name="pin" size=${20}/><div><h2>${T.sites}</h2>
     <p>${sites.length ? T.sitesText : T.sitesNone}</p>

@@ -1,12 +1,12 @@
 // Microphone: Chrome transcribes, we only keep the text of the sentence.
 
-import { L } from './lang.js';
+import { L, codeOf } from './lang.js';
 
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 // Few accents can be installed on a computer: one per language.
 const local = () => ({ langs: [L.speech], processLocally: true });
 // Online, the one of the browser is better, if it is the same language: en-GB, es-MX, pt-PT…
-const accent = () => (navigator.language?.startsWith(`${L.code}-`) ? navigator.language : L.speech);
+const accent = () => { const tag = navigator.language || ''; return tag.includes('-') && codeOf(tag) === L.file ? tag : L.speech; };
 
 export const canListen = () => Boolean(Recognition);
 

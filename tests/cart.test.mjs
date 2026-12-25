@@ -30,6 +30,21 @@ const carts = [
   'https://sacola.loja.com.br/',
   'https://www.negozio.it/carrello?passo=1',
   'https://www.negozio.it/pagamento',
+  'https://www.winkel.nl/winkelwagen',
+  'https://www.winkel.nl/nl/afrekenen/',
+  'https://www.butik.se/varukorgen',
+  'https://www.butik.se/kassa',
+  'https://www.butikk.no/handlekurv',
+  'https://www.kauppa.fi/ostoskori',
+  'https://sklep.pl/koszyk',
+  'https://www.obchod.cz/kosik',
+  'https://www.kosik.cz/pokladna',
+  'https://www.bolt.hu/kosar',
+  'https://www.magazin.ro/cos-cumparaturi',
+  'https://www.magaza.com.tr/sepetim',
+  'https://toko.co.id/keranjang',
+  'https://cuahang.vn/gio-hang',
+  'https://magazin.ru/personal/korzina/',
 ];
 const others = [
   'https://www.cdiscount.com/informatique/ordinateurs-pc-portables/',
@@ -49,6 +64,10 @@ const others = [
   'https://www.esempio.it/carrelloni',
   'http://localhost:3000/cart',
   'https://www.basketball.fr/equipes',
+  'https://www.kosik.cz/ovoce',
+  'https://www.basket.com/news',
+  'https://www.sepet.com.tr/',
+  'https://www.cos.com/en/women',
 ];
 let failed = 0;
 for (const u of carts) {

@@ -1,5 +1,6 @@
 // The state on screen and everything you can do. Views only read S and call these functions.
 
+import { SORTING, arrange, catchUp, cluesHere, firstLocks, outdated, placesOf } from './arrange.js';
 import { COLORS, headOf, keepsTabs, normalize } from './classify.js';
 import { buildCatalog, parse, plan } from './commands.js';
 import { insights } from './insights.js';
@@ -10,11 +11,12 @@ import { resume, worthAsking } from './declutter.js';
 import { ENOUGH, forget, learn, recent } from './habits.js';
 import { dropNames, readPast } from './history.js';
 import { worksOn } from './hunt.js';
-import { L } from './lang.js';
+import { L, bareNames, named, speak } from './lang.js';
 import { readList } from './list.js';
 import { READY, changed, glyphFor, listModes, stateOf, useful } from './modes.js';
 import { everywhere, waiting } from './rights.js';
-import { SORTING, arrange, backUp, bare, catchUp, expand, firstLocks, listExtensions, load, lockSleepers, lockedIn, placesOf, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
+import { WORDS } from './say.js';
+import { backUp, bare, expand, listExtensions, load, lockSleepers, lockedIn, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
 import { tabsOfOthers } from './tabs.js';
 import { report, ruled, when, whoIn } from './words.js';
 
@@ -41,7 +43,7 @@ export function set(patch) {
 }
 
 export const groupOf = (id) => S.groups.find((g) => g.items.includes(id));
-export const allModes = () => listModes(S.modes);
+export const allModes = () => listModes(S.modes).map((m) => ({ ...m, name: named('modes', m) }));
 export const modesHere = () => allModes().filter((m) => useful(m, S.groups));
 export const catalog = () => buildCatalog(S.groups, S.exts, allModes());
 // Asks the service worker, which owns every change. It answers with an error when Chrome refused.
@@ -54,21 +56,46 @@ export async function tell(type, message = {}) {
 export async function refresh() {
   let [saved, exts, { hunt }] = await Promise.all([load(), listExtensions(), chrome.storage.session.get({ hunt: null })]);
   if (!saved.groups && await restoreFromSync()) saved = await load();
-  let groups = arrange(saved.groups, exts, saved.homes);
-  const late = saved.groups && saved.sorting < SORTING;
-  if (late) groups = catchUp(groups, exts);
+  await speak(saved.settings.lang);
+  const old = saved.sorting < SORTING;
+  const late = saved.groups && outdated(saved.sorting);
+  const placed = new Set(saved.groups?.flatMap((g) => g.items));
+  const clues = late || exts.some((e) => !placed.has(e.id)) ? await cluesHere() : undefined;
+  // A name you did not choose is not saved: it follows the language.
+  let groups = arrange(bareNames('groups', saved.groups, old), exts, saved.homes, clues);
+  const modes = bareNames('modes', saved.modes, old);
+  if (late) groups = catchUp(groups, exts, clues);
   // The service worker can protect an extension at the same moment: they take turns.
   const locked = !saved.locked ? await update('locked', (l) => l || firstLocks(groups, exts)) : late ? await lockSleepers(exts) : saved.locked;
-  if (late || JSON.stringify(groups) !== JSON.stringify(saved.groups)) {
+  const kept = bareNames('groups', groups);
+  if (old || JSON.stringify(kept) !== JSON.stringify(saved.groups)) {
     // No room to write it down: it will be sorted the same way next time.
-    await chrome.storage.local.set({ groups, sorting: SORTING, ...(late ? { homes: placesOf(groups, saved.homes) } : {}) }).catch(() => {});
-    if (!saved.groups) tell('modes'); // the icon's menu was waiting for them
+    await chrome.storage.local.set({ groups: kept, modes, sorting: SORTING, ...(late ? { homes: placesOf(groups, saved.homes) } : {}) }).catch(() => {});
+    tell('modes'); // the icon's menu was waiting for them
   }
+  await leaveWords(saved);
   // Paused for a weighing or a question, an extension still shows as on. Not the culprit.
   const shown = exts.map((e) => (saved.paused.includes(e.id) && hunt?.stage !== 'guilty' ? { ...e, enabled: true } : e));
-  set({ ...saved, exts: shown, byId: new Map(shown.map((e) => [e.id, e])), groups, locked: new Set(lockedIn(locked)), ready: true });
+  set({ ...saved, modes, exts: shown, byId: new Map(shown.map((e) => [e.id, e])), groups, locked: new Set(lockedIn(locked)), ready: true });
   if (S.clear?.ids) trimClear();
 }
+
+// The service worker does not load the languages, and Chrome only gives it the words of its own. If you chose
+// another one, or if it has none in this language, leave it the few it needs.
+async function leaveWords({ words }) {
+  const code = L.file === chrome.i18n.getMessage('language') ? '' : L.file;
+  const { version } = chrome.runtime.getManifest();
+  if (code ? words?.code === code && words.version === version : !words) return;
+  const at = (path) => path.split('.').reduce((part, key) => part[key], L.text);
+  await chrome.storage.local.set({ words: code ? { code, version, texts: Object.fromEntries(WORDS.map((path) => [path, at(path)])) } : null });
+  await tell('modes');
+}
+
+// What the service worker had to say, when it was the one to open the popup again.
+export const SAID = {
+  weighed: () => L.report.weighed, undone: () => L.report.undone, stopped: () => L.hunt.stopped,
+  agreed: ({ setting }) => L.site.agreed[setting], ruled: ({ rules }) => ruled(rules),
+};
 
 export const allAdvice = () => insights({ ...S, now: Date.now(), groupOf: (id) => groupOf(id)?.id, unusedDays: S.settings.unusedDays });
 
@@ -127,7 +154,7 @@ export async function run(steps, unknown = [], byHand = true, force = false) {
   return result;
 }
 
-const say = (...parts) => parts.filter(Boolean).join('. ');
+const say = (...parts) => parts.filter(Boolean).join(L.stop);
 // What happened to the tabs of the extensions that were just turned off.
 const tabsText = ({ closed = 0, spared = [], off = 0, done = [] }) => say(
   closed && L.tabs.closed(closed, (off || done.filter((d) => !d.on).length) > 1),
@@ -330,7 +357,7 @@ export const stopWeighing = () => tell('stop');
 
 export async function saveGroups(groups) {
   set({ groups });
-  await chrome.storage.local.set({ groups, homes: placesOf(groups, S.homes) });
+  await chrome.storage.local.set({ groups: bareNames('groups', groups), homes: placesOf(groups, S.homes) });
   if (Object.keys(S.sites).length) tell('sites');
   await backUp();
 }
@@ -366,7 +393,7 @@ export const moveTo = (extId, groupId) => saveGroups(S.groups.map((g) => {
 
 export async function resetGroups() {
   const before = S.groups;
-  await saveGroups(arrange(null, S.exts));
+  await saveGroups(arrange(null, S.exts, {}, await cluesHere()));
   toast(L.tile.sorted, [takeBack(() => saveGroups(before))]);
 }
 
@@ -411,7 +438,8 @@ export async function switchMode(id, minutes = 0) {
 }
 export const flipMode = (m) => switchMode(S.mode?.id === m.id ? null : m.id);
 
-async function saveModes(modes, mode = S.mode) {
+async function saveModes(list, mode = S.mode) {
+  const modes = bareNames('modes', list);
   await chrome.storage.local.set({ modes, mode });
   set({ modes, mode });
   await tell('modes');
@@ -459,7 +487,7 @@ export async function removeMode(id) {
 export function describeMode(m) {
   if (!m.auto) return L.mode.holds(...[m.on, m.off].map((ids) => ids.filter((id) => S.byId.has(id)).length));
   const off = S.groups.filter((g) => READY[m.id].off?.includes(g.id) && g.items.length).map((g) => g.name);
-  return m.id === 'eco' ? L.mode.presets.eco : L.mode.presets[m.id](off.join(', '));
+  return m.id === 'eco' ? L.mode.presets.eco : L.mode.presets[m.id](off.join(L.between));
 }
 
 // The clear-out: nothing changes before the end, and it can be left at any time.
@@ -669,7 +697,7 @@ export async function saveCopy() {
   const link = document.createElement('a');
   const exts = S.exts.filter((e) => e.installType === 'normal').map((e) => ({ id: e.id, name: headOf(e.real || e.name) }));
   link.href = URL.createObjectURL(new Blob([JSON.stringify({ ...await snapshot(), exts }, null, 1)], { type: 'application/json' }));
-  link.download = L.settings.copyFile;
+  link.download = 'offtopus-groups.json';
   link.click();
   toast(L.settings.copySaved);
 }

@@ -115,6 +115,6 @@ export function Results() {
     return ids.length ? html`<ul class="rows results">${ids.map((id) => html`<${Row} key=${id} e=${S.byId.get(id)} from/>`)}</ul>` : null;
   }
   const found = matches();
-  if (!found.length) return html`<p class="empty">${L.bar.none(S.query.trim())}</p><p class="empty asks">${L.bar.asks}</p>`;
+  if (!found.length) return html`<p class="empty">${L.bar.nobody(S.query.trim())}</p><p class="empty asks">${L.bar.asks}</p>`;
   return html`<ul class="rows results">${found.map((e) => html`<${Row} key=${e.id} e=${e} from only=${found.length === 1}/>`)}</ul>`;
 }

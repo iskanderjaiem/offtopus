@@ -50,9 +50,9 @@ export function report(steps, { failed }, byId, unknown = []) {
   }
   if (failed.length) lines.push(L.report.refused(L.listOf(failed.map((f) => nameOf(byId)(f.id)))));
   if (unknown.length) lines.push(L.bar.nothing(unknown[0]));
-  return lines.join('. ');
+  return lines.join(L.stop);
 }
 
 // A site rule, and what it changes elsewhere.
 export const ruled = (rules, neededBy = []) => rules
-  .map((r) => L.site.ruled({ ...r, off: r.keys[0]?.[0] === '-' }, neededBy.length ? L.site.needed(neededBy) : '')).join('. ');
+  .map((r) => L.site.ruled({ ...r, off: r.keys[0]?.[0] === '-' }, neededBy.length ? L.site.needed(neededBy) : '')).join(L.stop);
