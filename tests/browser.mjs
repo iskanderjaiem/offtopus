@@ -63,6 +63,7 @@ const flags = [
   '--no-first-run',
   '--no-default-browser-check',
   '--disable-component-update',
+  '--disable-default-apps',
 ];
 if (process.env.CI) flags.push('--no-sandbox');
 const chrome = spawn(path, [...flags, `--user-data-dir=${join(temp, 'profile')}`, 'about:blank'], {
@@ -247,7 +248,10 @@ async function test() {
         `(() => { const field = document.getElementById('q'); field.value = ${JSON.stringify(text)}; field.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`,
       );
     await type('what is on?');
-    ok(await page.until(`document.querySelector('.preview')?.textContent === '4 extensions on'`), `${name}: a question gets a list`);
+    // Google Chrome can bring an extension of its own: how many are on is asked, not assumed.
+    const on = await page.run(`(await chrome.management.getAll()).filter((e) => e.type === 'extension' && e.enabled && e.id !== chrome.runtime.id).length`);
+    ok(on >= ids.length, `${name}: the made-up extensions are on`);
+    ok(await page.until(`document.querySelector('.preview')?.textContent === '${on} extensions on'`), `${name}: a question gets a list`);
     await page.run(`import('./js/state.js').then((s) => s.rename(${JSON.stringify(ids[0])}, '高速翻訳'))`);
     await type('翻訳');
     ok(await page.until(`document.querySelector('.results .row .name')?.textContent.includes('高速翻訳')`), `${name}: a name in any alphabet can be found`);
@@ -335,7 +339,12 @@ async function test() {
     await page.run(`[...document.querySelectorAll('.settings button')].find((b) => b.textContent === 'Declutter').click()`);
     ok(await page.until(`document.querySelectorAll('.answers > button').length === 3`), `${name}: the clear-out asks a question`);
     ok(await page.run(`${enabled(ids)} === 'true,true,true,true'`), `${name}: nothing changes before an answer`);
-    await page.click('.answers > button:nth-of-type(3)');
+    // Coin Jar is not needed any more. Whatever else Chrome brought is kept.
+    const asked = `document.querySelector('.answers')?.parentNode.querySelector('h1')?.textContent`;
+    for (let title = await page.run(asked); title; title = await page.run(asked)) {
+      await page.click(`.answers > button:nth-of-type(${title.includes('Coin Jar') ? 3 : 1})`);
+      await page.until(`(${asked}) !== ${JSON.stringify(title)}`);
+    }
     ok(await page.until(`document.querySelector('.ending') && ${enabled(ids)} === 'true,true,false,true'`), `${name}: only what you do not need goes off`);
     await page.click('.ending .pale');
     ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: one button puts everything back`);
