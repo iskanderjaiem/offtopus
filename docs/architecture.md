@@ -14,27 +14,32 @@ No code stays in web pages. Two small functions are injected into the current ta
 | Area | Files |
 | --- | --- |
 | Reading and saving | `store.js` (storage and backup), `state.js` (what is shown, and every action of the interface) |
-| Turning on and off | `actions.js` (on, off, timers, undo), `tabs.js` (the tabs that close with an extension) |
-| Groups | `classify.js` (group from the name, description and permissions), `tiles.js`, `drag.js` |
-| Modes | `modes.js` (logic), `modes-run.js` (switching and schedules), `mode-view.js` |
+| Turning on and off | `actions.js` (on, off, timers, undo), `power.js` (the only file that asks Chrome for it), `tabs.js` (the tabs that close with an extension) |
+| History | `history.js` (the lines, and how things were before one of them), `history-view.js` |
+| Groups and favorites | `classify.js` (group from the name, description and permissions), `tiles.js`, `stars.js`, `drag.js` |
+| Modes and hours | `modes.js` (logic), `modes-run.js` (switching, schedules, set hours), `mode-view.js` |
 | Clear-out | `declutter.js` (logic), `declutter-run.js` (applies the answers), `declutter-view.js` |
-| Commands | `commands.js` (understands a sentence), `speech/` (vocabulary), `voice.js` (microphone), `bar.js`, `words.js` |
+| Commands and questions | `commands.js` (understands a sentence), `speech/` (vocabulary), `voice.js` (microphone), `bar.js`, `words.js` |
+| A pasted list | `list.js` (reads it), `list-view.js` |
 | Memory and slowness | `measure.js`, `insights.js`, `heat.js` (the map), `picture.js` (the map as an image) |
 | Broken page | `hunt.js` (which question to ask next), `hunt-run.js`, `hunt-view.js`, `page-card.js` |
-| Cart reminder | `cart.js` (recognises a cart from its address), `cart-view.js` |
+| Sites and cart | `cart.js` (recognises a cart, or one part of a site, from its address), `cart-view.js` |
 | Suggestions and alerts | `habits.js` (repeated changes on a site), `rights.js` (permissions added by an update), `cards.js` |
 | Interface | `parts.js`, `glyphs.js`, `keys.js`, `settings-view.js` |
-| Languages | `lang.js`, `lang/en.js`, `lang/fr.js`, `lang/tools.js` |
+| Languages | `lang.js` (which one), `lang/` (one file of sentences per language, `names.js` for what every language must recognise) |
 
-`hunt.js`, `cart.js`, `rights.js`, `habits.js`, `insights.js`, `modes.js` and `declutter.js` hold logic with no side effect, so they are easy to test.
+`hunt.js`, `cart.js`, `rights.js`, `habits.js`, `insights.js`, `modes.js`, `list.js` and `declutter.js` hold logic with no side effect, so they are easy to test.
+
+The popup loads one language. The service worker loads them all: Chrome does not let it load a file later.
 
 ## Where data lives
 
 | Storage | Content |
 | --- | --- |
-| `chrome.storage.local` | Groups, modes, rules, timers, settings, measurements, known permissions |
-| `chrome.storage.sync` | A copy of the groups, modes, rules and settings |
-| `chrome.storage.session` | What only matters until Chrome closes: undo list, tabs to reopen, answers of an unfinished clear-out, search in progress |
+| `chrome.storage.local` | Groups, modes, favorites, notes, rules, hours, timers, settings, measurements, known permissions, the history (30 days), a copy of the setup for each of the last ten days |
+| `chrome.storage.sync` | A copy of the groups, modes, favorites, notes, rules, hours and settings |
+| `chrome.storage.session` | What only matters until Chrome closes: undo list, what “Turn all off” turned off, tabs to reopen, answers of an unfinished clear-out, search in progress |
+| `localStorage` | The language and the colors, which the popup needs before anything else |
 
 ## Permissions
 
@@ -42,13 +47,27 @@ No code stays in web pages. Two small functions are injected into the current ta
 | --- | --- |
 | `management` | Listing extensions and turning them on or off |
 | `storage` | Everything in the table above |
-| `alarms` | Timers, scheduled modes, and one local check a day |
+| `alarms` | Timers, scheduled modes, set hours, and one local check a day |
 | `activeTab`, `scripting` | Measuring the current page and asking “Does it work now?” |
 | `sessions` | Reopening the tabs that closed with an extension. Chrome shows no warning for it |
 | `system.memory` | Comparing free memory before and after an extension is turned off |
 | `contextMenus` | The menu of the Offtopus icon |
 | `webNavigation` (optional) | Site rules and the cart reminder |
 | `notifications` (optional) | The clean-up question, once a week at most |
+
+## When several things decide
+
+An extension can be asked for by a site rule, a mode, set hours and a click at the same time. From the strongest to the weakest:
+
+1. **A site that is open.** “Always here” and “Never here” last as long as one tab needs them. If two rules disagree, for example a site and one part of it, “Always” wins: a missing extension is worse than one too many. What the rule changed is put back after the visit.
+2. **A mode**, until you leave it. What happens meanwhile outside the mode is remembered, and applied when it ends.
+3. **Set hours**, at the minute they start and the minute they end. Between the two they do nothing, so a click is never undone behind your back.
+
+## The history
+
+Every change goes through `power.js`, with the reason that asked for it. If Chrome reports a change that did not, it comes from outside Offtopus, and the history says so. An extension that goes off and on within a few seconds during its own update is left out.
+
+A line holds the identifiers that went on and off, never the site. To go back to a moment, Offtopus reads the lines after it from the last to the first and turns each extension back to what it was. That is a change like any other: it has its own line, and it can be undone.
 
 ## Tabs that close with an extension
 

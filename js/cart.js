@@ -1,11 +1,13 @@
 // Recognises a cart or a checkout from its address, without ever reading the page.
 
 // Evaluated by Chrome itself: the service worker only wakes up if this expression matches.
-const WORDS = 'cart|carts|shopping-?cart|basket|mybasket|bag|panier|monpanier|caddie|checkout|checkouts|orderpipe|payment|paiement|caisse';
+const CARTS = 'carts?|shopping-?cart|basket|mybasket|bag|panier|monpanier|caddie|warenkorb|carrito|cesta|carrinho|sacola|carrello';
+const PAYS = 'checkouts?|orderpipe|payment|paiement|caisse|kasse|pago|pagamento|finalizar-compra';
+const WORDS = `${CARTS}|${PAYS}`;
 export const CART_URL = `(?i)^https?://([^/?#]*[./-])?((${WORDS})[./-][^?#]*|[^/?#]*/([^?#]*[/._-])?(${WORDS})([/._?#-].*)?)$`;
 
-const PAY = /(^|[/._-])(checkouts?|orderpipe|payment|paiement|caisse)([/._?#-]|$)/;
-const CART = /(^|[/._-])(carts?|shopping-?cart|basket|mybasket|bag|panier|monpanier|caddie)([/._?#-]|$)/;
+const PAY = new RegExp(`(^|[/._-])(${PAYS})([/._?#-]|$)`);
+const CART = new RegExp(`(^|[/._-])(${CARTS})([/._?#-]|$)`);
 
 // These words mean something else there (git checkout, the docs of a payment API).
 const NOT_SHOPS = /(^|\.)(github|gitlab|bitbucket|stackoverflow|stripe|paypal|google|notion|atlassian|figma|wikipedia|youtube|reddit|npmjs|readthedocs)\.|^(docs?|developers?|dev|help|support|api|admin|blog|localhost)(\.|:|$)/;
@@ -21,6 +23,18 @@ export function stageOf(url) {
 
 export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 export const isOn = (host, site) => host === site || host.endsWith(`.${site}`);
+// A rule can be about one part of a site: “github.com/offtopus” is only for the pages under that address.
+export function covers(url, site) {
+  const [host, ...part] = site.split('/');
+  if (!isOn(hostOf(url), host)) return false;
+  return !part.length || `${new URL(url).pathname}/`.startsWith(`/${part.join('/')}/`);
+}
+// The site of a page, then narrower and narrower parts of it.
+export function partsOf(url) {
+  const host = hostOf(url);
+  const steps = host ? new URL(url).pathname.split('/').filter(Boolean).filter((s, i, all) => all.slice(0, i + 1).every((x) => x.length <= 40)).slice(0, 2) : [];
+  return steps.reduce((all, step) => [...all, `${all.at(-1)}/${step}`], host ? [host] : []);
+}
 
 // cart.payments.boutique.fr and www.boutique.fr are the same shop.
 export function shopOf(url) {

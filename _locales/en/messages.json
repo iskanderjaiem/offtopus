@@ -10,5 +10,17 @@
   },
   "nextMode": {
     "message": "Switch to the next mode"
+  },
+  "all": {
+    "message": "Turn everything off, or back on"
+  },
+  "mode1": {
+    "message": "Switch to the first mode, or leave it"
+  },
+  "mode2": {
+    "message": "Switch to the second mode, or leave it"
+  },
+  "mode3": {
+    "message": "Switch to the third mode, or leave it"
   }
 }

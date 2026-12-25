@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "Offtopus: gestore di estensioni"
+  },
+  "description": {
+    "message": "Accendi o spegni interi gruppi di estensioni con un clic, e trova quella che si mangia la memoria o rompe una pagina."
+  },
+  "listen": {
+    "message": "Apri Offtopus e ascolta un ordine"
+  },
+  "nextMode": {
+    "message": "Passa alla modalità successiva"
+  },
+  "all": {
+    "message": "Spegni tutto, o riaccendi"
+  },
+  "mode1": {
+    "message": "Passa alla prima modalità, o esci"
+  },
+  "mode2": {
+    "message": "Passa alla seconda modalità, o esci"
+  },
+  "mode3": {
+    "message": "Passa alla terza modalità, o esci"
+  }
+}

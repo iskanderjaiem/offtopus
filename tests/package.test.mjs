@@ -1,5 +1,5 @@
 // What the README and the privacy policy promise, and what the Chrome Web Store requires.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), 'utf8');
@@ -27,10 +27,11 @@ ok(same(manifest.optional_permissions, ['webNavigation', 'notifications']), 'opt
 ok(!manifest.host_permissions && !manifest.optional_host_permissions && !manifest.content_scripts, 'no access to every site');
 ok(manifest.content_security_policy.extension_pages.includes("connect-src 'none'"), 'no connection to any server');
 
-for (const lang of ['en', 'fr']) {
-  const texts = JSON.parse(read(`_locales/${lang}/messages.json`));
-  ok(texts.name.message.length <= 75, `name in ${lang}: 75 characters at most`);
-  ok(texts.description.message.length <= 132, `description in ${lang}: 132 characters at most`);
+const texts = (lang) => JSON.parse(read(`_locales/${lang}/messages.json`));
+for (const lang of readdirSync(new URL('_locales/', root))) {
+  ok(same(Object.keys(texts(lang)), Object.keys(texts('en'))), `the same texts in ${lang} as in English`);
+  ok(texts(lang).name.message.length <= 75, `name in ${lang}: 75 characters at most`);
+  ok(texts(lang).description.message.length <= 132, `description in ${lang}: 132 characters at most`);
 }
 
 const { repository } = JSON.parse(read('package.json'));

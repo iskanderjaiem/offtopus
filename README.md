@@ -16,12 +16,15 @@ Offtopus is a Chrome extension that sorts the others into groups. One click puts
 
 - **Groups**: ad blockers, cashback, AI, productivity. One switch each, and drag and drop between them.
 - **Declutter**: one question per extension. The ones you had forgotten go to sleep, and one click brings them back.
-- **Modes**: Work, Shopping, Eco. One click changes several groups, another puts everything back.
+- **Modes**: Work, Shopping, Eco or your own. One click changes several groups, another puts everything back.
+- **History**: what went on or off, when, and why. One click takes you back to any moment.
 - **Memory and slowness**: what each extension costs you.
 - **Broken page**: a few questions, then the name of the culprit.
-- **Site rules and timers**: on here, off there, back in ten minutes.
-- **Voice**: “turn off ad blockers for ten minutes”. You can type it too.
+- **Site rules, hours and timers**: on here, off there, on from nine to six, back in ten minutes.
+- **Voice**: “turn off ad blockers for ten minutes”, or “who can read every page?”. You can type it too.
 - **Reminders**: your cashback before you pay, and a warning when an update asks for new permissions.
+
+In English, French, German, Italian, Portuguese and Spanish.
 
 | | |
 | --- | --- |

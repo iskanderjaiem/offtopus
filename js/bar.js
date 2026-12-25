@@ -3,7 +3,7 @@
 import { html, useEffect, useRef } from '../lib/preact.js';
 import { pickTranscript } from './commands.js';
 import { L } from './lang.js';
-import { IS_POPUP, S, catalog, execute, flipExtension, onSite, openMicSettings, placeProblem, prepare, read, set, siteHere, weighable } from './state.js';
+import { IS_POPUP, S, answerTo, catalog, execute, flipExtension, lookAround, onSite, openList, openMicSettings, placeProblem, prepare, read, set, siteHere, weighable } from './state.js';
 import { Icon } from './parts.js';
 import { matches } from './tiles.js';
 import { announce } from './words.js';
@@ -24,6 +24,9 @@ function special(cmd) {
   if (cmd.undo) return { text: L.bar.undo, ready: true };
   if (cmd.hunt) return onSite() ? { text: L.bar.hunt, ready: true } : { text: L.bar.openFirst };
   if (cmd.weigh) return { text: L.bar.weigh, ready: weighable().length > 0 };
+  if (cmd.ask === 'history') return { text: L.ask.history, ready: true };
+  if (cmd.ask === 'here' && !onSite()) return { text: L.bar.openFirst };
+  if (cmd.ask) return { text: ['here', 'reads'].includes(cmd.ask) && !S.sight ? '…' : L.ask[cmd.ask](answerTo(cmd.ask).length), answer: true };
   if (!cmd.mode) return null;
   const { act, name, minutes, unknown } = cmd.mode;
   if (unknown !== undefined) return { text: L.bar.noMode(unknown) };
@@ -34,7 +37,8 @@ function special(cmd) {
 async function heard(alternatives) {
   hush = null;
   const { text, cmd } = pickTranscript(alternatives, catalog(), siteHere());
-  if (!cmd) { set({ voice: null, view: 'home', query: text }); return; }
+  // A search, or a question: the answer is the list below the bar.
+  if (!cmd || (cmd.ask && cmd.ask !== 'history')) { set({ voice: null, view: 'home', list: null, query: text }); return; }
   const other = special(cmd);
   const problem = other ? !other.ready && other.text
     : useless(cmd) ? (cmd.unknown.length ? L.bar.nobody(cmd.unknown[0]) : L.bar.missing) : placeProblem(cmd);
@@ -48,7 +52,7 @@ export async function talk() {
   if (hush) { quiet(); return; }
   let state = await micState();
   if (state === 'prompt' && IS_POPUP) { await chrome.tabs.create({ url: 'app.html#micro' }); window.close(); return; }
-  set({ query: '', menu: null, toast: null, view: 'home' });
+  set({ query: '', menu: null, toast: null, list: null, view: 'home' });
   if (state === 'prompt') {
     set({ voice: { state: 'asking' } });
     state = (await askMic()) ? 'granted' : 'denied';
@@ -93,6 +97,7 @@ export function Bar() {
   const live = S.voice?.state === 'listening';
   useEffect(() => { if (IS_POPUP) input.current?.focus(); }, []);
   const cmd = S.query ? read(S.query) : null;
+  useEffect(() => { if (['here', 'reads'].includes(cmd?.ask)) lookAround(); }, [cmd?.ask]);
   const other = cmd && special(cmd);
   const problem = other ? !other.ready && other.text : placeProblem(cmd);
   const blocked = Boolean(problem) || (!other && useless(cmd));
@@ -105,8 +110,8 @@ export function Bar() {
     await execute(cmd);
   };
   const lines = () => {
+    if (other?.ready || other?.answer) return other.text;
     if (!cmd || problem) return html`<span class="unknown">${problem}</span>`;
-    if (other) return other.text;
     return html`${prepare(cmd).map((s, i) => html`<span key=${i}>${announce(s, S.byId)}</span>`)}
       ${cmd.unknown.map((u) => html`<span key=${u} class="unknown">${L.bar.nothing(u)}</span>`)}
       ${useless(cmd) && !cmd.unknown.length && html`<span class="unknown">${L.bar.which}</span>`}`;
@@ -114,7 +119,8 @@ export function Bar() {
   return html`<header class="bar"><form role="search" onSubmit=${submit}>
     <label class="field"><${Icon} name="search" size=${17}/><span class="sr">${L.bar.label}</span>
       <input ref=${input} id="q" type="text" autocomplete="off" spellcheck="false" placeholder=${L.bar.hint} value=${S.query}
-        onInput=${(e) => { if (S.voice) quiet(); set({ query: e.target.value, view: 'home', menu: null }); }}/>
+        onInput=${(e) => { if (S.voice) quiet(); set({ query: e.target.value, view: 'home', list: null, menu: null }); }}
+        onPaste=${(e) => { if (openList(e.clipboardData?.getData('text') || '')) e.preventDefault(); }}/>
       ${S.query && html`<button type="button" class="quiet" aria-label=${L.bar.clear} onClick=${() => { set({ query: '' }); input.current.focus(); }}><${Icon} name="close" size=${14}/></button>`}
       ${canListen() && html`<button type="button" class="mic" aria-pressed=${String(live)} aria-label=${live ? L.bar.hush : L.bar.talk} title=${live ? L.bar.hush : L.bar.talk} onClick=${talk}><${Icon} name="mic" size=${19}/></button>`}
     </label>

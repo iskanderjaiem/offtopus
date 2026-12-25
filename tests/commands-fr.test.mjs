@@ -33,6 +33,7 @@ const run = (t, c = ctx) => {
   const cmd = parse(t, cat);
   if (!cmd) return 'search';
   if (cmd.undo) return 'undo';
+  if (cmd.ask) return `ask ${cmd.ask}`;
   if (!cmd.clauses.length) return 'incomplete';
   return (
     plan(cmd, c)
@@ -116,6 +117,20 @@ const T = [
   ['stoppe la traduction', '-gtr'],
   ['mets en pause les VPN', '-nrd'],
   ['désactive youtube', '-ytb'],
+  // questions, answered with a list
+  ['lesquelles sont coupées ?', 'ask off'],
+  ['quelles extensions sont désactivées', 'ask off'],
+  ['montre-moi celles qui sont éteintes', 'ask off'],
+  ['lesquelles sont allumées ?', 'ask on'],
+  ['quelles extensions sont actives', 'ask on'],
+  ['qui marche sur cette page ?', 'ask here'],
+  ['quelles extensions travaillent ici', 'ask here'],
+  ['qui peut tout lire ?', 'ask reads'],
+  ['lesquelles voient toutes les pages', 'ask reads'],
+  ['quoi de neuf ?', 'ask fresh'],
+  ['lesquelles ont été mises à jour', 'ask fresh'],
+  ['historique', 'ask history'],
+  ['que s’est-il passé ?', 'ask history'],
 ];
 let failed = 0;
 for (const [t, want] of T) {

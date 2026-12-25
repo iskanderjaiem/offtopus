@@ -5,8 +5,7 @@ import { headOf } from './classify.js';
 import { CHOICES } from './declutter.js';
 import { L } from './lang.js';
 import { ExtIcon, Icon, Switch, costText, label } from './parts.js';
-import { everywhere } from './rights.js';
-import { S, answerClear, backClear, closeClear, finishClear, groupOf, leaveClear, reviveClear, saveSettings, uninstallAfter } from './state.js';
+import { S, answerClear, backClear, closeClear, finishClear, groupOf, leaveClear, readsAll, reviveClear, saveSettings, uninstallAfter } from './state.js';
 
 const ICONS = { keep: 'tick', some: 'timer', drop: 'broom' };
 
@@ -19,19 +18,19 @@ function Question() {
   // Arriving with the keyboard: Enter keeps the extension, the arrows go to the other answers.
   useEffect(() => { buttons.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
   if (!e) return null;
-  const facts = [g?.name, costText(e.id), everywhere(e) && T.everywhere].filter(Boolean);
+  const facts = [g?.name, costText(e.id), readsAll(e) && T.everywhere].filter(Boolean);
   const chosen = Object.keys(answers).length;
   return html`<div class="clear" data-color=${g?.color}>
     <header>
       <button type="button" class="quiet" aria-label=${T.back} title=${T.back} disabled=${!at} onClick=${backClear}><${Icon} name="left" size=${17}/></button>
-      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax=${ids.length} aria-valuenow=${at + 1}><span>${T.at(at + 1, ids.length)}</span><i ref=${(el) => { if (el) el.style.setProperty('--done', (at + 1) / ids.length); }}></i></div>
+      <div class="progress" role="progressbar" aria-label=${T.start} aria-valuemin="0" aria-valuemax=${ids.length} aria-valuenow=${at + 1}><span>${T.at(at + 1, ids.length)}</span><i ref=${(el) => { if (el) el.style.setProperty('--done', (at + 1) / ids.length); }}></i></div>
       <button type="button" class="quiet" aria-label=${L.close} title=${L.close} onClick=${leaveClear}><${Icon} name="close" size=${16}/></button>
     </header>
     <p class="unseen" aria-live="polite">${T.at(at + 1, ids.length)}. ${T.ask(headOf(e.name))}</p>
     <div class="subject" key=${e.id}>
       <span class="plate"><${ExtIcon} e=${e} size=${60}/></span>
       <h1>${headOf(e.name)}</h1>
-      ${e.description && html`<p>${e.description}</p>`}
+      ${(S.notes[e.id] || e.description) && html`<p>${S.notes[e.id] || e.description}</p>`}
       <ul>${facts.map((f, i) => html`<li key=${f}>${!i && g && html`<${Icon} name=${g.glyph} size=${15}/>`}${f}</li>`)}</ul>
     </div>
     <div class="answers" ref=${buttons} role="group" aria-label=${T.ask(headOf(e.name))}>

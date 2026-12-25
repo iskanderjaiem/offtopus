@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "Offtopus: gestor de extensões"
+  },
+  "description": {
+    "message": "Ligue ou desligue grupos inteiros de extensões com um clique e encontre a que lhe devora a memória ou estraga uma página."
+  },
+  "listen": {
+    "message": "Abrir o Offtopus e ouvir uma ordem"
+  },
+  "nextMode": {
+    "message": "Passar para o modo seguinte"
+  },
+  "all": {
+    "message": "Desligar tudo, ou voltar a ligar"
+  },
+  "mode1": {
+    "message": "Entrar no primeiro modo, ou sair dele"
+  },
+  "mode2": {
+    "message": "Entrar no segundo modo, ou sair dele"
+  },
+  "mode3": {
+    "message": "Entrar no terceiro modo, ou sair dele"
+  }
+}

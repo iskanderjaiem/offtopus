@@ -2,16 +2,13 @@
 // Pure functions: no action here, only interpretation. The words of each language are in speech/.
 
 import { CATEGORIES, headOf, normalize } from './classify.js';
-import { L } from './lang.js';
-import fr from './speech/fr.js';
-import en from './speech/en.js';
+import { G, L } from './lang.js';
 
-let G = en; // the grammar of the current language
+let tuned; // the grammar VERBS was made for
 let VERBS;
 function tune() {
-  const next = { fr, en }[L.code];
-  if (G === next && VERBS) return;
-  G = next;
+  if (tuned === G) return;
+  tuned = G;
   VERBS = new RegExp(`\\b(?:(${G.keep})|(${G.off})|(${G.on}))\\b`, 'g');
 }
 
@@ -131,7 +128,7 @@ function targetsOf(text, catalog) {
 // Separates the place from the rest. site: the one in the open tab, if there is one.
 function takePlace(raw, site) {
   const address = G.address.exec(raw);
-  let s = normalize((address ? raw.replace(address[0], ' ') : raw).replace(/[,;+&/]/g, ` ${L.code === 'fr' ? 'et' : 'and'} `));
+  let s = normalize((address ? raw.replace(address[0], ' ') : raw).replace(/[,;+&/]/g, ` ${G.join} `));
   const always = s.search(G.always) >= 0;
   const only = s.search(G.only) >= 0;
   const never = s.search(G.never) >= 0;
@@ -140,7 +137,7 @@ function takePlace(raw, site) {
   const here = new RegExp(`\\b(?:${G.here}${label.length > 2 ? `|${G.onSite(label)}` : ''})\\b`);
   const named = always || only || never ? G.named : null;
   let place = null;
-  if (address) place = address[1].toLowerCase().replace(/^www\./, '');
+  if (address) { const [host, ...part] = address[1].split('/').filter(Boolean); place = [host.toLowerCase().replace(/^www\./, ''), ...part].join('/'); }
   else if (here.test(s)) { place = site || '?'; s = s.replace(here, ' '); } else if (named?.test(s)) { place = `?${named.exec(s)[1]}`; s = s.replace(named, ' '); }
   s = s.replace(G.always, ' ');
   if (place) s = s.replace(G.only, ' ').replace(G.never, ' ');
@@ -153,7 +150,7 @@ function takePlace(raw, site) {
 function takeMode(raw, s, catalog) {
   const { word, leave, save, extra, nameIn } = G.mode;
   if (!word.test(s)) return null;
-  if (catalog.some((c) => c.type !== 'mode' && c.keys.some((k) => /\bmode\b/.test(k) && ` ${s} `.includes(` ${k} `)))) return null;
+  if (catalog.some((c) => c.type !== 'mode' && c.keys.some((k) => word.test(k) && ` ${s} `.includes(` ${k} `)))) return null;
   const { minutes, rest } = takeDuration(s);
   const wanted = clean(rest.replace(extra, ' ').replace(VERBS, ' '));
   const [hit] = wanted ? resolve(wanted, wanted, catalog.filter((c) => c.type === 'mode')) : [];
@@ -170,6 +167,8 @@ export function parse(text, catalog, site = null) {
   const spoken = G.prepare(normalize(raw));
   if (G.hunt.test(spoken)) return { ...none, hunt: true };
   if (G.weigh.test(spoken)) return { ...none, weigh: true };
+  const ask = Object.keys(G.ask).find((kind) => G.ask[kind].test(normalize(raw)));
+  if (ask) return { ...none, ask };
   const mode = takeMode(raw, spoken, catalog);
   if (mode && !mode.unknown && (mode.act !== 'enter' || mode.id)) return { ...none, mode };
   const things = catalog.filter((c) => c.type !== 'mode');
@@ -199,7 +198,7 @@ function parseChange(text, catalog, site) {
     const { minutes, delay, rest } = takeDuration(s.slice(m.index + m[0].length, end));
     const [head, ...tail] = rest.split(G.except);
     const { found, unknown } = targetsOf(head, catalog);
-    const except = targetsOf(tail.join(L.code === 'fr' ? ' et ' : ' and '), catalog);
+    const except = targetsOf(tail.join(` ${G.join} `), catalog);
     // “Everything off” is the same as “turn off everything”.
     const every = G.every.test(head) || (!i && !clean(head) && G.every.test(s.slice(0, m.index))) || (verbs.length === 1 && G.extensions.test(head));
     const keep = Boolean(m[1]);
@@ -226,7 +225,7 @@ function parseChange(text, catalog, site) {
   return { undo: false, clauses, unknown: clauses.flatMap((c) => c.unknown) };
 }
 
-const whole = (cmd) => cmd && (cmd.undo || cmd.hunt || cmd.weigh || (cmd.mode && !cmd.mode.unknown) || (cmd.clauses.length && !cmd.unknown.length));
+const whole = (cmd) => cmd && (cmd.undo || cmd.hunt || cmd.weigh || cmd.ask || (cmd.mode && !cmd.mode.unknown) || (cmd.clauses.length && !cmd.unknown.length));
 
 // Among several transcripts, keeps the first one that is fully understood.
 export function pickTranscript(alternatives, catalog, site = null) {

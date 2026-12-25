@@ -57,8 +57,8 @@ export function suspicion(e, { group, fresh, now, ms = 0 }) {
 }
 
 // Chrome describes what an extension can do. No access, or only to other sites: not a suspect.
-export function touches(warnings, host) {
-  if (!warnings.length) return false;
-  const sites = (text) => text.match(/(?:[a-z0-9-]+\.)+[a-z]{2,}/gi);
-  return !warnings.every((w) => sites(w) && !sites(w).some((site) => host === site || host.endsWith(`.${site.replace(/^www\./, '')}`) || `www.${host}` === site));
-}
+const sitesIn = (text) => text.match(/(?:[a-z0-9-]+\.)+[a-z]{2,}/gi);
+const names = (warning, host) => sitesIn(warning)?.some((site) => host === site || host.endsWith(`.${site.replace(/^www\./, '')}`) || `www.${host}` === site);
+export const touches = (warnings, host) => warnings.some((w) => !sitesIn(w) || names(w, host));
+// The same without the doubt: everywhere is what Chrome says of an extension that reads every page.
+export const worksOn = (warnings, host, everywhere) => warnings.some((w) => w === everywhere || names(w, host));

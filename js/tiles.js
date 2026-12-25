@@ -3,7 +3,7 @@
 import { html, useEffect, useRef } from '../lib/preact.js';
 import { headOf, keepsTabs, normalize } from './classify.js';
 import { L } from './lang.js';
-import { IS_POPUP, S, TIPS, addGroup, catalog, editGroup, flipExtension, flipGroup, groupOf, prepare, read, rename, ruleHere, saveGroups, sawTip, set, siteHere, turnsOff } from './state.js';
+import { IS_POPUP, S, TIPS, addGroup, answerTo, catalog, editGroup, flipExtension, flipGroup, groupOf, prepare, read, rename, ruleHere, saveGroups, sawTip, set, siteHere, turnsOff } from './state.js';
 import { attachDrag } from './drag.js';
 import { ExtIcon, Icon, Rename, Switch, costText, label, openMenu } from './parts.js';
 import { waiting } from './rights.js';
@@ -17,7 +17,7 @@ function Pin({ id }) {
 export function Row({ e, from, only }) {
   const timer = S.timers[e.id];
   const g = from && groupOf(e.id);
-  const about = [e.real || e.name, e.version, e.description].filter(Boolean).join('\n');
+  const about = [S.notes[e.id], e.real || e.name, e.version, e.description].filter(Boolean).join('\n');
   return html`<li class=${`row${e.enabled ? ' on' : ''}${S.drag?.kind === 'ext' && S.drag.id === e.id ? ' moving' : ''}`} data-id=${e.id} data-color=${g?.color}>
     <${ExtIcon} e=${e}/>
     ${S.renaming === e.id ? html`<span class="name"><${Rename} value=${e.name} max=${40} label=${L.row.rename} onSave=${(name) => rename(e.id, name)}/></span>`
@@ -49,6 +49,9 @@ function DragTip() {
   return html`<p class="tip">${L.tile.tip}</p>`;
 }
 
+// A name too long for its tile shows in full under the mouse.
+const inFull = ({ currentTarget: el }) => { el.title = el.scrollWidth > el.clientWidth ? el.textContent : ''; };
+
 function Tile({ g }) {
   const all = g.items.map((id) => S.byId.get(id)).filter(Boolean);
   const on = all.filter((e) => e.enabled).length;
@@ -62,7 +65,7 @@ function Tile({ g }) {
     <div class="head">
       <span class="chip"><${Icon} name=${g.glyph} size=${20}/><${Pin} id=${`g:${g.id}`}/></span>
       <div class="label">
-        ${S.renaming === g.id ? html`<${Rename} value=${g.name} max=${24} label=${L.tile.rename} onSave=${(name) => name && name !== g.name && editGroup(g.id, { name })}/>` : html`<h2>${IS_POPUP ? html`<button type="button" class="opener" aria-expanded=${String(open)} onClick=${flip}>${g.name}</button>` : g.name}</h2>`}
+        ${S.renaming === g.id ? html`<${Rename} value=${g.name} max=${24} label=${L.tile.rename} onSave=${(name) => name && name !== g.name && editGroup(g.id, { name })}/>` : html`<h2 onMouseEnter=${inFull}>${IS_POPUP ? html`<button type="button" class="opener" aria-expanded=${String(open)} onMouseEnter=${inFull} onClick=${flip}>${g.name}</button>` : g.name}</h2>`}
         ${open ? html`<span class="sub">${L.tile.count(on, all.length)}</span>` : html`<${Minis} exts=${all}/>`}
       </div>
       ${(open || !all.length) && html`<button type="button" class=${`quiet more${S.menu?.id === g.id ? ' open' : ''}`} aria-label=${L.tile.more(g.name)} aria-haspopup="menu" onClick=${(ev) => openMenu(ev, 'group', g.id)}><${Icon} name="more"/></button>`}
@@ -95,18 +98,23 @@ export function Tiles({ scroller }) {
 export function matches() {
   const q = normalize(S.query);
   const named = new Set(catalog().filter((c) => c.type === 'group' && q.length > 1 && c.keys.some((k) => k.startsWith(q))).map((c) => c.id));
-  return S.exts.filter((e) => named.has(groupOf(e.id)?.id) || ` ${normalize(e.name)} ${normalize(e.real)}`.includes(q.length > 2 ? q : ` ${q}`))
-    .sort((a, b) => b.enabled - a.enabled || label(a).localeCompare(label(b), L.code));
+  // One or two letters only find the start of a word, but two Chinese characters are a word.
+  const part = q.length > 2 || /[^a-z0-9 ]/.test(q) ? q : ` ${q}`;
+  const called = (e) => named.has(groupOf(e.id)?.id) || ` ${normalize(e.name)} ${normalize(e.real)}`.includes(part);
+  // Then those that say so in their description: “screenshot” finds an extension called something else.
+  const about = (e) => q.length > 3 && normalize(`${e.description} ${S.notes[e.id] || ''}`).includes(q);
+  return S.exts.filter((e) => called(e) || about(e))
+    .sort((a, b) => called(b) - called(a) || b.enabled - a.enabled || label(a).localeCompare(label(b), L.code));
 }
 
 export function Results() {
   const cmd = read(S.query);
   if (cmd) {
-    // Below a command, what it will change.
-    const ids = cmd.undo ? [] : prepare(cmd).flatMap((s) => s.ids);
+    // Below a question, its answer. Below a command, what it will change.
+    const ids = cmd.ask ? (cmd.ask === 'history' ? [] : answerTo(cmd.ask).map((e) => e.id)) : cmd.undo ? [] : prepare(cmd).flatMap((s) => s.ids);
     return ids.length ? html`<ul class="rows results">${ids.map((id) => html`<${Row} key=${id} e=${S.byId.get(id)} from/>`)}</ul>` : null;
   }
   const found = matches();
-  if (!found.length) return html`<p class="empty">${L.bar.none(S.query.trim())}</p>`;
+  if (!found.length) return html`<p class="empty">${L.bar.none(S.query.trim())}</p><p class="empty asks">${L.bar.asks}</p>`;
   return html`<ul class="rows results">${found.map((e) => html`<${Row} key=${e.id} e=${e} from only=${found.length === 1}/>`)}</ul>`;
 }

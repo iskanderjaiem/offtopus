@@ -16,7 +16,7 @@ export async function clearOut({ ids, answers }) {
   let closed = 0;
   if (off.length) {
     const { groups, minuteries, mode } = saved;
-    ({ closed } = await apply([{ on: false, ids: off }], { groups, minuteries, back: { minuteries, mode } }));
+    ({ closed } = await apply([{ on: false, ids: off }], { groups, minuteries, by: 'clear', back: { minuteries, mode } }));
     if (mode) await chrome.storage.local.set({ mode: settle(mode, off) });
     await update('minuteries', (m) => { some.forEach((id) => { m[id] = 60; }); return m; });
   }

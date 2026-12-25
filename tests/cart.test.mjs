@@ -1,4 +1,4 @@
-import { CART_URL, stageOf, shopOf, offer } from '../js/cart.js';
+import { CART_URL, covers, stageOf, shopOf, offer, partsOf } from '../js/cart.js';
 const re = new RegExp(CART_URL.replace('(?i)', ''), 'i');
 const carts = [
   'https://www.amazon.fr/gp/cart/view.html?ref_=nav_cart',
@@ -22,6 +22,14 @@ const carts = [
   'https://www.decathlon.fr/checkout/cart#livraison',
   'https://www.leclerc.fr/mon-panier',
   'https://www.exemple.co.uk/basket/view',
+  'https://www.laden.de/warenkorb',
+  'https://www.laden.de/kasse/adresse',
+  'https://www.tienda.es/carrito/',
+  'https://www.tienda.es/compra/pago',
+  'https://www.loja.com.br/carrinho',
+  'https://sacola.loja.com.br/',
+  'https://www.negozio.it/carrello?passo=1',
+  'https://www.negozio.it/pagamento',
 ];
 const others = [
   'https://www.cdiscount.com/informatique/ordinateurs-pc-portables/',
@@ -36,6 +44,9 @@ const others = [
   'https://developer.apple.com/payment',
   'https://www.handbags.com/',
   'https://www.exemple.fr/descartes',
+  'https://www.beispiel.de/kassel',
+  'https://www.ejemplo.es/pagos-y-envios',
+  'https://www.esempio.it/carrelloni',
   'http://localhost:3000/cart',
   'https://www.basketball.fr/equipes',
 ];
@@ -82,6 +93,35 @@ for (const [got, want] of cases)
     failed++;
     console.log(`expected ${want}, got ${got}`);
   }
-const total = carts.length + others.length + 1 + cases.length;
+// A rule for a whole site, or for one part of it
+const places = [
+  ['https://github.com/offtopus/issues', 'github.com', true],
+  ['https://gist.github.com/x', 'github.com', true],
+  ['https://notgithub.com/', 'github.com', false],
+  ['https://github.com/offtopus', 'github.com/offtopus', true],
+  ['https://github.com/offtopus/issues?q=1', 'github.com/offtopus', true],
+  ['https://github.com/offtopus-fan', 'github.com/offtopus', false],
+  ['https://github.com/', 'github.com/offtopus', false],
+  ['https://www.github.com/offtopus/', 'github.com/offtopus', true],
+  ['chrome://extensions', 'github.com/offtopus', false],
+  ['not an address', 'github.com', false],
+];
+for (const [url, site, want] of places)
+  if (covers(url, site) !== want) {
+    failed++;
+    console.log(`${site} should ${want ? '' : 'not '}cover ${url}`);
+  }
+const parts = [
+  ['https://www.github.com/offtopus/app/issues/12', 'github.com github.com/offtopus github.com/offtopus/app'],
+  ['https://github.com/', 'github.com'],
+  [`https://example.com/${'x'.repeat(60)}/a`, 'example.com'],
+  ['chrome://extensions', 'extensions'],
+];
+for (const [url, want] of parts)
+  if (partsOf(url).join(' ') !== want) {
+    failed++;
+    console.log(`expected ${want}, got ${partsOf(url).join(' ')}`);
+  }
+const total = carts.length + others.length + 1 + cases.length + places.length + parts.length;
 console.log(`${total - failed} of ${total} correct`);
 if (failed) process.exitCode = 1;

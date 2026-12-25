@@ -8,7 +8,9 @@ Offtopus is a Chrome extension that sorts, measures and turns your other extensi
 | --- | --- | --- |
 | The list of your extensions | To sort them and turn them on or off | In Chrome, on your computer |
 | The permissions of each extension, as Chrome lists them | To tell you when an update adds one | In Chrome, on your computer |
-| Your groups, modes, nicknames, timers, settings and rules, with the names of the sites you chose | To keep your setup | In Chrome, and in your Google account if Chrome sync is on |
+| Your groups, modes, favorites, nicknames, notes, timers, hours, settings and rules, with the addresses of the sites you chose | To keep your setup | In Chrome, and in your Google account if Chrome sync is on |
+| A copy of that setup for each of the last ten days | To go back to an earlier one | In Chrome, on your computer |
+| The history: which extensions went on or off, were installed, updated or removed, when, and what asked for it (you, a mode, a timer…) | To show it to you, and to put things back as they were | In Chrome, on your computer, for 30 days. It never says which site was open. Erased right away with “Clear the history” |
 | Measured memory and slowness, with the name of the site where the measurement ran | To show what each extension costs | In Chrome, on your computer |
 | The name of the open site, when you look for the extension that breaks a page | To reload that page and ask “Does it work now?” on it | In memory, until the search ends. Offtopus does not read the content of the page |
 | Page addresses, only if you turn on the cart reminder or a site rule | To recognize a cart or a site on your list | Nowhere: each address is compared, then forgotten. Offtopus only keeps the names of shops where you answered the reminder, on your computer |
@@ -31,7 +33,9 @@ Offtopus est une extension Chrome qui range, mesure, allume et coupe vos autres 
 | --- | --- | --- |
 | La liste de vos extensions | Les ranger, les allumer et les couper | Dans Chrome, sur votre ordinateur |
 | Les droits de chaque extension, tels que Chrome les indique | Vous prévenir quand une mise à jour en ajoute | Dans Chrome, sur votre ordinateur |
-| Vos groupes, vos modes, vos surnoms, vos minuteries, vos réglages et vos règles, avec le nom des sites que vous avez choisis | Retrouver votre rangement | Dans Chrome, et dans votre compte Google si la synchronisation de Chrome est activée |
+| Vos groupes, vos modes, vos favoris, vos surnoms, vos notes, vos minuteries, vos horaires, vos réglages et vos règles, avec l’adresse des sites que vous avez choisis | Retrouver votre rangement | Dans Chrome, et dans votre compte Google si la synchronisation de Chrome est activée |
+| Une copie de ce rangement pour chacun des dix derniers jours | Revenir à un rangement précédent | Dans Chrome, sur votre ordinateur |
+| L’historique : quelles extensions se sont allumées ou coupées, ont été installées, mises à jour ou retirées, quand, et ce qui l’a demandé (vous, un mode, une minuterie…) | Vous le montrer, et remettre les choses comme avant | Dans Chrome, sur votre ordinateur, pendant 30 jours. Il ne dit jamais quel site était ouvert. Effacé tout de suite avec « Effacer l’historique » |
 | La mémoire et la lenteur mesurées, avec le nom du site où a eu lieu la mesure | Vous montrer ce que coûte chaque extension | Dans Chrome, sur votre ordinateur |
 | Le nom du site ouvert, quand vous cherchez l’extension qui casse une page | Recharger cette page et y poser la question « Ça marche, maintenant ? » | En mémoire, jusqu’à la fin de la recherche. Offtopus ne lit pas le contenu de la page |
 | L’adresse des pages, seulement si vous activez le rappel au panier ou une règle par site | Reconnaître un panier ou un site de votre liste | Nulle part : elle est comparée, puis oubliée. Offtopus retient seulement le nom des boutiques où vous avez répondu au rappel, sur votre ordinateur |

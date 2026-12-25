@@ -9,6 +9,23 @@ const nameOf = (byId) => (id) => headOf(byId.get(id)?.name || '');
 const labels = (list) => L.listOf(list.map((t) => (t.type === 'ext' ? headOf(t.label) : t.label)));
 export const whoIn = (step) => (step.all ? L.announce.everything(step.except.length ? labels(step.except) : '') : labels(step.targets));
 
+// When, in a few words: “14:32”, “yesterday, 18:02”, “Dec 22”.
+export function when(at, now = Date.now()) {
+  const day = (t) => new Date(t).toLocaleDateString('sv');
+  const time = new Date(at).toLocaleTimeString(L.code, { hour: 'numeric', minute: '2-digit' });
+  if (day(at) === day(now)) return time;
+  return day(at) === day(now - 86400000) ? L.past.yesterday(time) : new Date(at).toLocaleDateString(L.code, { day: 'numeric', month: 'short' });
+}
+// “Today”, “Yesterday”, “Monday, December 21”.
+export function dayOf(at, now = Date.now()) {
+  const day = (t) => new Date(t).toDateString();
+  if (day(at) === day(now)) return L.past.today;
+  return day(at) === day(now - 86400000) ? L.past.day : new Date(at).toLocaleDateString(L.code, { weekday: 'long', day: 'numeric', month: 'long' });
+}
+export const causeOf = ({ by, name }) => (['mode', 'left'].includes(by) ? L.past.by[by](name) : L.past.by[by]);
+// Next to an extension: since when, and what asked for it.
+export const since = (on, why) => L.past.since(on, when(why.at), causeOf(why));
+
 // What Enter is about to do.
 export function announce(step, byId) {
   const names = step.ids.map(nameOf(byId));

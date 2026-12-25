@@ -7,23 +7,24 @@ const { plural, listOf, duration, seconds } = t;
 const clock = (m) => { const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`; };
 const it = (n) => (n > 1 ? 'them' : 'it');
 
-export default {
+export default () => ({
   ...t,
-  label: 'English',
   speech: 'en-US',
 
-  groups: { adblock: 'Ad blockers', productivity: 'Productivity', cashback: 'Cashback', writing: 'Translation', ai: 'AI', media: 'Video & sound', social: 'Social', games: 'Games', security: 'Passwords', crypto: 'Crypto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Appearance', other: 'Other' },
-  modes: { work: 'Work', shopping: 'Shopping', eco: 'Eco' },
   twins: { adblock: 'ad blockers', vpn: 'VPNs', cashback: 'cashback extensions', password: 'password managers' },
   colors: { rouge: 'Red', orange: 'Orange', ambre: 'Amber', olive: 'Olive', lime: 'Lime', vert: 'Green', sarcelle: 'Teal', cyan: 'Cyan', bleu: 'Blue', indigo: 'Indigo', violet: 'Violet', prune: 'Plum', rose: 'Pink', brun: 'Brown', ardoise: 'Slate' },
 
   undo: 'Undo',
+  redo: 'Redo',
   reload: 'Reload page',
   later: 'Later',
   close: 'Close',
 
   foot: { back: 'Extensions', on: 'Turn all back on', off: 'Turn all off', broken: 'Page broken?', brokenHint: 'Find the extension that breaks this page', news: 'You have a notification', expand: 'Open in a tab', settings: 'Settings' },
   empty: 'You have no other extensions yet.',
+  stuck: 'Chrome didn’t let that through. Try again, or restart it',
+  unread: 'Chrome can’t read your groups right now, so Offtopus is leaving everything alone. Restart Chrome, then try again.',
+  chromeList: 'Open Chrome’s own list',
 
   bar: {
     label: 'Search or give an order',
@@ -43,13 +44,24 @@ export default {
     openSite: (site) => `Open ${site} first, then say “on this site”.`,
     weigh: 'Weigh your extensions',
     hunt: 'Find the extension that breaks this page',
+    asks: 'You can also ask: “what’s off?”, “what works on this page?”, “what’s new?”',
+  },
+
+  // The answers to questions
+  ask: {
+    on: (n) => (n ? `${plural(n, 'extension')} on` : 'Nothing is on'),
+    off: (n) => (n ? `${plural(n, 'extension')} off` : 'Nothing is off'),
+    here: (n) => (n ? `${plural(n, 'extension')} can work on this page` : 'None of them touches this page'),
+    reads: (n) => (n ? `${plural(n, 'extension')} can read every page` : 'None of them can read every page'),
+    fresh: (n) => (n ? `${plural(n, 'extension')} installed or updated this week` : 'Nothing new this week'),
+    history: 'Open the history',
   },
 
   voice: {
     label: 'Voice command',
     ready: 'I’m listening',
     quote: (text) => `“${text}”`,
-    tries: ['“Turn off ad blockers for ten minutes”', '“Work mode”', '“Always use translation on this site”'],
+    tries: ['“Turn off ad blockers for ten minutes”', '“Work mode”', '“What works on this page?”'],
     asking: ['Allow the microphone', 'Chrome is asking at the top of the window. Pick “Allow while visiting the site” so it won’t ask again.'],
     permit: ['One last step', 'Offtopus needs to know when you arrive on this site and when you leave. Chrome will mention your browsing history: Offtopus only reacts to the sites you pick, and keeps no trace of the others.'],
     agree: 'Continue',
@@ -108,6 +120,7 @@ export default {
     here: 'Always here',
     elsewhere: 'Off elsewhere',
     menu: (site) => `On ${site}`,
+    scope: 'Where the rule applies',
     note: 'Chrome applies this to all your tabs. Offtopus puts everything back after your visit.',
     none: 'No rule here', always: 'Always on here', never: 'Always off here',
     needed: (sites) => `${listOf(sites)}, open in ${sites.length > 1 ? 'other tabs, need' : 'another tab, needs'} it`,
@@ -154,6 +167,13 @@ export default {
     timerNote: 'Turns itself off a while after you turn it on.',
     timerNone: 'None', timerMixed: 'Mixed',
     after: (minutes) => `After ${duration(minutes)}`,
+    hours: 'At set hours',
+    hoursNote: 'On during these hours, off the rest of the time. In between, you can still change it by hand.',
+    star: 'Favorite',
+    sooner: 'Move earlier',
+    about: 'Details',
+    store: 'Its page on the Store',
+    note: 'A note for yourself',
     move: 'Move to',
     protect: 'Never turn off in bulk',
     options: 'Open its options',
@@ -195,9 +215,40 @@ export default {
     },
     hours: 'Schedule', hoursNone: 'None',
     hoursNote: 'The mode starts and stops by itself.',
+    boot: 'When Chrome starts',
     days: { week: 'Weekdays', end: 'Weekends', all: 'Every day' },
     from: 'From', to: 'to',
     busy: 'Offtopus is busy measuring or investigating. Try again in a moment',
+  },
+
+  star: 'Favorites',
+
+  // The history: what went on or off, when, and what asked for it
+  past: {
+    title: 'History',
+    note: 'Kept for 30 days on this computer, without any site name.',
+    empty: 'Nothing yet. What goes on or off will show up here.',
+    today: 'Today', day: 'Yesterday', yesterday: (time) => `yesterday, ${time}`,
+    everything: 'everything',
+    on: (names) => `Turned on ${names}`, off: (names) => `Turned off ${names}`,
+    new: (names) => `Installed ${names}`, updated: (names) => `Updated ${names}`, gone: (names) => `Uninstalled ${names}`,
+    by: {
+      you: 'you', mode: (name) => `${name} mode`, left: (name) => `leaving ${name} mode`, site: 'a site rule', leave: 'after a visit', timer: 'timer', hours: 'set hours',
+      clear: 'Declutter', cart: 'cart reminder', hunt: 'broken page', undo: 'Undo', back: 'history', elsewhere: 'outside Offtopus',
+    },
+    since: (on, time, cause) => `${on ? 'On' : 'Off'} since ${time} (${cause})`,
+    restore: 'Go back to before this',
+    back: (time) => `Everything is back as it was before ${time}`,
+    same: 'Everything is already as it was',
+    again: 'Get it back',
+    forget: 'Clear the history',
+  },
+
+  // A list of extensions someone sent
+  list: {
+    title: (n) => `${plural(n, 'extension')} in this list`,
+    missing: (n) => (n ? `${n} missing here` : 'You already have them all'),
+    get: 'Get it', opened: 'Opened',
   },
 
   hunt: {
@@ -357,9 +408,15 @@ export default {
       online: 'When you speak, Chrome sends the audio to Google to transcribe it. Offtopus records nothing.',
     },
     voiceHere: 'Transcribe here',
+    past: 'History', pastText: 'What went on or off, when and why. You can go back to any moment.', pastOpen: 'Open',
+    theme: 'Appearance', themeText: 'Light, dark, or like the rest of your computer.', themes: { '': 'Same as the system', light: 'Light', dark: 'Dark' },
+    keyAll: 'All off:',
     keys: 'Shortcuts', keyOpen: 'Open:', keyTalk: 'Speak:', keyMode: 'Next mode:', keyNone: 'none', change: 'Change',
     copy: 'Backup and sharing',
     copyText: 'On a new computer signed in to your Chrome account, your groups, modes and rules are already there. Before uninstalling Offtopus, keep a copy.',
+    copyBig: 'Your groups, modes and rules are too much for Chrome to sync. Keep a copy instead.',
+    copyHint: 'Someone sent you a list? Paste it in the search field to see what you’re missing.',
+    copyEarlier: 'Go back to…',
     copySave: 'Save a copy', copyOpen: 'Open a copy', copyList: 'Copy my list',
     copyFile: 'offtopus-my-groups.json',
     copySaved: 'Copy saved to your downloads', copyBack: 'Your groups, modes and rules are back', copyBad: 'This file isn’t an Offtopus copy',
@@ -375,4 +432,4 @@ export default {
     text: (days, mb) => `It has been running for ${days} days without you touching it${mb ? `, and takes about ${mb} MB` : ''}.`,
     yes: 'Yes, keep it', no: 'No, turn it off',
   },
-};
+});
