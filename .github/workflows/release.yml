@@ -1,0 +1,28 @@
+# Actions > Release > Run workflow.
+# Publishes the version written in manifest.json, with its notes from CHANGELOG.md
+# and the file to upload to the Chrome Web Store.
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run pack
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).version")
+          node scripts/notes.mjs "$version" > notes.md
+          gh release create "v$version" "dist/offtopus-$version.zip" \
+            --target "$GITHUB_SHA" --title "Offtopus $version" --notes-file notes.md

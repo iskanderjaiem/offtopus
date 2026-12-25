@@ -1,0 +1,514 @@
+// The state on screen and everything you can do. Views only read S and call these functions.
+
+import { COLORS, headOf, normalize } from './classify.js';
+import { buildCatalog, parse, plan } from './commands.js';
+import { insights } from './insights.js';
+import { apply, armTimers, markNews, undo } from './actions.js';
+import { freeMemory, wait } from './measure.js';
+import { hostOf, isOn } from './cart.js';
+import { ENOUGH, forget, learn, recent } from './habits.js';
+import { L } from './lang.js';
+import { READY, changed, glyphFor, listModes, stateOf, useful } from './modes.js';
+import { everywhere } from './rights.js';
+import { arrange, backUp, bare, expand, firstLocks, listExtensions, load, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
+import { report, ruled, whoIn } from './words.js';
+
+const DAY = 86400000;
+
+export const IS_POPUP = (chrome.extension.getViews?.({ type: 'popup' }) || []).includes(window) || location.search === '?popup';
+
+export const S = {
+  exts: [], byId: new Map(), groups: [], locked: new Set(), costs: {}, page: null, changes: {}, minuteries: {}, timers: {},
+  memory: {}, sites: {}, held: {}, shops: {}, dismissed: {}, settings: {}, since: 0, modes: null, mode: null, nicks: {}, fresh: {}, alerts: {}, habits: {}, wins: 0,
+  view: 'home', query: '', open: null, voice: null, toast: null, menu: null, drag: null, renaming: null,
+  weighing: null, hunt: null, cart: null, tab: null, lost: 0, advice: null, ready: false,
+};
+
+let paint = () => {};
+let queued = false;
+export const onDraw = (fn) => { paint = fn; };
+export function set(patch) {
+  Object.assign(S, patch);
+  if (queued) return;
+  queued = true;
+  queueMicrotask(() => { queued = false; paint(); });
+}
+
+export const groupOf = (id) => S.groups.find((g) => g.items.includes(id));
+export const allModes = () => listModes(S.modes);
+export const modesHere = () => allModes().filter((m) => useful(m, S.groups));
+export const catalog = () => buildCatalog(S.groups, S.exts, allModes());
+const tell = (type, message = {}) => chrome.runtime.sendMessage({ type, ...message });
+
+export async function refresh() {
+  let [saved, exts, { hunt }] = await Promise.all([load(), listExtensions(), chrome.storage.session.get({ hunt: null })]);
+  if (!saved.groups && await restoreFromSync()) saved = await load();
+  const groups = arrange(saved.groups, exts, saved.homes);
+  const locked = saved.locked || firstLocks(groups);
+  if (JSON.stringify(groups) !== JSON.stringify(saved.groups) || !saved.locked) {
+    await chrome.storage.local.set({ groups, locked });
+    if (!saved.groups) tell('modes'); // the icon's menu was waiting for them
+  }
+  // Paused for a weighing or a question, an extension still shows as on. Not the culprit.
+  const shown = exts.map((e) => (saved.paused.includes(e.id) && hunt?.stage !== 'guilty' ? { ...e, enabled: true } : e));
+  set({ ...saved, exts: shown, byId: new Map(shown.map((e) => [e.id, e])), groups, locked: new Set(Object.keys(locked)), ready: true });
+}
+
+export const allAdvice = () => insights({ ...S, now: Date.now(), groupOf: (id) => groupOf(id)?.id, unusedDays: S.settings.unusedDays });
+
+// Message at the bottom
+
+let toastTimer;
+export function toast(text, actions = []) {
+  set({ toast: { text, actions } });
+  holdToast(false);
+}
+export function holdToast(hold) {
+  clearTimeout(toastTimer);
+  if (!hold) toastTimer = setTimeout(() => set({ toast: null }), 7000);
+}
+
+export const onSite = () => IS_POPUP && /^https?:/.test(S.tab?.url || '');
+const reloadPage = () => ({ label: L.reload, run: () => { chrome.tabs.reload(S.tab.id); set({ toast: null }); } });
+export const offerReload = (text = L.report.lit) => toast(text, [reloadPage()]);
+const takeBack = (run) => ({ label: L.undo, run: () => { set({ toast: null }); run(); } });
+
+export async function run(steps, unknown = [], byHand = true) {
+  const cuts = steps.some((s) => !s.on && !s.delay && s.ids.length);
+  // Turning off what a site had paused means you no longer want it to come back by itself.
+  const over = steps.filter((s) => !s.on && !s.delay).flatMap((s) => (s.all ? S.exts.map((e) => e.id) : s.targets.flatMap(itemsOf))).filter((id) => S.held[id] === 'off');
+  if (over.length) await update('held', (h) => { over.forEach((id) => { delete h[id]; }); return h; });
+  const before = cuts ? await freeMemory() : 0;
+  const result = await apply(steps, { groups: S.groups, minuteries: S.minuteries });
+  await refresh();
+  const habit = byHand ? await learnFrom(steps, result) : null;
+  const actions = [];
+  if (result.done.length) {
+    if (onSite() && S.settings.autoReload) chrome.tabs.reload(S.tab.id);
+    else if (onSite()) actions.push(reloadPage());
+    // Turned on or off while on a site: the right time to offer the rule.
+    const [only] = steps;
+    if (habit) actions.push({ label: L.site.here, run: () => adopt(habit) });
+    else if (onSite() && steps.length === 1 && !only.minutes && only.targets?.length === 1 && ruleHere(keysOf(only)[0]) !== (only.on ? 'on' : 'off')) {
+      actions.push({ label: L.site.here, run: () => pin([{ site: siteHere(), keys: keysOf(only), names: whoIn(only) }]) });
+    }
+    actions.push({ label: L.undo, run: undoLast });
+  }
+  const text = [report(steps, result, S.byId, unknown), await missed(steps)].filter(Boolean).join('. ');
+  toast(text, actions);
+  if (habit) set({ advice: { ...habit, late: true } });
+  if (cuts && result.done.length) countRelief(before, text, actions);
+  return result;
+}
+
+// The same change, made several times on the same site: it may as well be a rule
+
+let gesture = null; // what it takes to forget the last one, if it is undone
+const itemsIn = (key) => itemsOf({ type: key[0] === 'g' ? 'group' : 'ext', id: key.slice(2) }).filter((id) => S.byId.has(id));
+export const nameOfKey = (key) => (key[0] === 'g' ? S.groups.find((g) => g.id === key.slice(2))?.name : headOf(S.byId.get(key.slice(2))?.name || ''));
+// Refused three times: the question is not asked again, and nothing more is remembered.
+const fedUp = () => Object.entries(S.dismissed).filter(([k, until]) => k.startsWith('habit:') && until > Date.now() + 365 * DAY).length >= ENOUGH;
+
+async function learnFrom(steps, { done }) {
+  const [only] = steps;
+  gesture = null;
+  if (!onSite() || steps.length !== 1 || only.minutes || only.delay || only.targets?.length !== 1 || !done.length || fedUp()) return null;
+  const [key] = keysOf(only).map(bare);
+  const now = Date.now();
+  let before;
+  set({ habits: await update('habits', (h) => { before = h; return learn(h, { site: siteHere(), key, on: only.on, ids: done.map((d) => d.id), now }); }) });
+  gesture = { before, at: now };
+  return habitHere(key);
+}
+
+// The rule to offer for the open site, if there is one.
+export function habitHere(wanted) {
+  const site = siteHere();
+  if (!site || fedUp()) return null;
+  const now = Date.now();
+  for (const [key, { on, n }] of Object.entries(S.habits[site] || {})) {
+    if (n < ENOUGH || (wanted && key !== wanted) || ruleHere(key) === (on ? 'on' : 'off') || S.dismissed[`habit:${site}:${key}`] > now || !itemsIn(key).length) continue;
+    const last = S.habits['*']?.[key];
+    const already = itemsIn(key).some((id) => S.byId.get(id).enabled) === on;
+    // Already in this state, and not because of your last change: the rule would add nothing.
+    if (already && !(last?.on === on && recent(last, now))) continue;
+    return { kind: 'habit', key: `habit:${site}:${key}`, site, target: key, name: nameOfKey(key), on, n, done: already ? last.ids : [] };
+  }
+  return null;
+}
+export async function adopt({ site, target, name, on, done }) {
+  set({ advice: null, habits: await update('habits', (h) => forget(h, site, target)) });
+  await setRule(target, name, on ? 'on' : 'off', { only: on, done });
+}
+export const forgetHabits = () => { chrome.storage.local.set({ habits: {} }); set({ habits: {} }); };
+
+// Permissions added by an update
+
+// The request shows in Chrome's own window. Refusing it leaves everything as it is.
+export async function agree(id) {
+  try { await chrome.management.setEnabled(id, true); } catch { return; }
+  await refresh();
+  if (onSite()) offerReload();
+}
+export const trust = async (id) => set({ advice: null, alerts: await update('alerts', (all) => { delete all[id]; return all; }) });
+export async function sawNews() {
+  if (Object.values(S.alerts).every((a) => a.seen)) return;
+  await update('alerts', (all) => { Object.values(all).forEach((a) => { a.seen = true; }); return all; });
+  await markNews();
+}
+
+// Turning off frees memory: measure it, and say it.
+async function countRelief(before, text, actions) {
+  await wait(1100);
+  const mb = Math.round(await freeMemory(3) - before);
+  if (mb >= 10 && S.toast?.text === text) toast(L.report.freed(text, mb), actions);
+}
+
+// Turning off applies to every tab: if one of them needed it, say so.
+async function missed(steps) {
+  const cut = steps.filter((s) => !s.on && !s.delay).flatMap((s) => s.ids);
+  const { present } = await chrome.storage.session.get({ present: {} });
+  const sites = Object.keys(present).filter((s) => !isOn(siteHere() || '', s) && wishes([s], S).on.some((id) => cut.includes(id)));
+  return sites.length ? L.site.needed(sites) : '';
+}
+
+export async function undoLast() {
+  // A change undone right away does not count.
+  if (gesture && Date.now() - gesture.at < 60000) await update('habits', () => gesture.before);
+  gesture = null;
+  if (S.advice?.late) set({ advice: null });
+  const back = await undo();
+  await refresh();
+  tell('modes');
+  toast(back ? L.report.undone : L.report.nothing, back && onSite() ? [reloadPage()] : []);
+}
+
+const context = () => ({ exts: S.exts, groups: S.groups, locked: S.locked, memory: S.memory });
+export const read = (text) => parse(text, catalog(), siteHere());
+export const prepare = (cmd) => plan(cmd, context());
+const itemsOf = (t) => (t.type === 'group' ? S.groups.find((g) => g.id === t.id)?.items || [] : [t.id]);
+function keysOf(step) {
+  const sign = step.on ? '' : '-';
+  if (!step.all) return step.targets.map((t) => `${sign}${t.type === 'group' ? 'g' : 'e'}:${t.id}`);
+  // “Everything except”: each whole group, or what is left of it.
+  const spared = new Set(step.except.flatMap(itemsOf));
+  return S.groups.filter((g) => g.items.length).flatMap((g) => (g.items.some((id) => spared.has(id))
+    ? g.items.filter((id) => !spared.has(id) && !S.locked.has(id)).map((id) => `${sign}e:${id}`) : [`${sign}g:${g.id}`]));
+}
+export const placeProblem = (cmd) => {
+  const place = cmd?.clauses?.find((c) => c.place?.startsWith('?'))?.place;
+  if (!place) return null;
+  return place === '?' ? L.bar.openFirst : L.bar.openSite(place.slice(1));
+};
+export async function execute(cmd) {
+  if (cmd.undo) return undoLast();
+  if (cmd.hunt) return askHunt();
+  if (cmd.weigh) return startWeighing();
+  if (cmd.mode) return cmd.mode.act === 'save' ? addMode(cmd.mode.name) : switchMode(cmd.mode.act === 'enter' ? cmd.mode.id : null, cmd.mode.minutes);
+  const steps = prepare(cmd);
+  const rules = steps.filter((s) => s.place);
+  const others = steps.filter((s) => !s.place);
+  if (others.length || !rules.length) await run(others, cmd.unknown);
+  if (rules.length) await pin(rules.map((s) => ({ site: s.place, keys: keysOf(s), only: s.only && s.on, once: !s.lasting, names: whoIn(s) })));
+  return null;
+}
+
+const order = (verb, extra) => prepare({ clauses: [{ verb, all: false, targets: [], except: [], unknown: [], minutes: 0, delay: 0, restore: false, ...extra }] });
+const asTargets = (ids) => ids.filter((id) => S.byId.has(id)).map((id) => ({ type: 'ext', id, label: S.byId.get(id).name }));
+
+export const flipExtension = (e) => run(order(e.enabled ? 'off' : 'on', { targets: asTargets([e.id]) }));
+// Following a tip from Offtopus: it says nothing about the open site.
+export const turnOff = (ids) => run(order('off', { targets: asTargets(ids) }), [], false);
+
+export function flipGroup(g) {
+  const on = g.items.some((id) => S.byId.get(id)?.enabled);
+  return run(order(on ? 'off' : 'on', { targets: [{ type: 'group', id: g.id, label: g.name }], restore: !on }));
+}
+
+// “Turn everything off” becomes “Turn everything back on” as long as nothing was turned on since.
+export function everythingOff() {
+  const cut = (S.memory['*'] || []).filter((id) => S.byId.has(id));
+  return cut.length > 0 && cut.every((id) => !S.byId.get(id).enabled);
+}
+export const flipAll = () => run(order(everythingOff() ? 'on' : 'off', { all: true, restore: everythingOff() }));
+
+// Weighing
+
+// A VPN that goes off for a second is a lost connection: only weigh VPNs on request.
+export const weighable = () => S.exts.filter((e) => e.enabled && e.mayDisable && !S.locked.has(e.id) && groupOf(e.id)?.id !== 'vpn')
+  .sort((a, b) => everywhere(b) - everywhere(a));
+
+export async function startWeighing(ids = weighable().map((e) => e.id)) {
+  if (!ids.length || S.weighing) return;
+  const tabId = onSite() ? S.tab.id : null;
+  const host = tabId ? new URL(S.tab.url).hostname.replace(/^www\./, '') : null;
+  set({ weighing: { percent: 0, now: [] }, menu: null, toast: null });
+  await chrome.runtime.sendMessage({ type: 'weigh', ids, tabId, host });
+}
+export const stopWeighing = () => chrome.runtime.sendMessage({ type: 'stop' });
+
+// Groups
+
+export async function saveGroups(groups) {
+  set({ groups });
+  const homes = { ...S.homes, ...Object.fromEntries(groups.flatMap((g) => g.items.map((id) => [id, g.id]))) };
+  await chrome.storage.local.set({ groups, homes });
+  if (Object.keys(S.sites).length) chrome.runtime.sendMessage({ type: 'sites' });
+  await backUp();
+}
+export const editGroup = (id, patch) => saveGroups(S.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)));
+
+export function addGroup(items = []) {
+  const used = S.groups.filter((g) => g.items.length).map((g) => g.color);
+  const count = (c) => used.filter((u) => u === c).length;
+  const color = [...COLORS].sort((a, b) => count(a) - count(b))[0];
+  const group = { id: `g${Date.now().toString(36)}`, name: L.tile.add, color, glyph: 'star', items, mine: true };
+  saveGroups([...S.groups.map((g) => ({ ...g, items: g.items.filter((id) => !items.includes(id)) })), group]);
+  set({ renaming: group.id });
+}
+
+export function removeGroup(id) {
+  const before = S.groups;
+  const gone = before.find((g) => g.id === id);
+  saveGroups(before.filter((g) => g.id !== id).map((g) => (g.id === 'other' ? { ...g, items: [...g.items, ...gone.items] } : g)));
+  toast(L.tile.removed(gone.name, gone.items.length > 0), [takeBack(() => saveGroups(before))]);
+}
+
+export const moveTo = (extId, groupId) => saveGroups(S.groups.map((g) => {
+  const items = g.items.filter((id) => id !== extId);
+  return { ...g, items: g.id === groupId ? [...items, extId] : items };
+}));
+
+export async function resetGroups() {
+  const before = S.groups;
+  await saveGroups(arrange(null, S.exts));
+  toast(L.tile.sorted, [takeBack(() => saveGroups(before))]);
+}
+
+// A shorter name, or one that is easier to say. Empty: back to the real one.
+export async function rename(id, name) {
+  const { real, name: now } = S.byId.get(id);
+  await update('nicks', (n) => { if (name && name !== (real || now)) n[id] = name.slice(0, 40); else delete n[id]; return n; });
+  await refresh();
+  await backUp();
+}
+
+export async function protect(id) {
+  const locked = await update('locked', (l) => { const next = l || {}; if (next[id]) delete next[id]; else next[id] = true; return next; });
+  set({ locked: new Set(Object.keys(locked)) });
+  await backUp();
+}
+
+// Modes
+
+export const modeChanged = () => changed(S.mode, S);
+
+// empty id: back to the usual state.
+export async function switchMode(id, minutes = 0) {
+  set({ menu: null });
+  gesture = null;
+  const before = await freeMemory();
+  const done = await tell('mode', { id, until: minutes ? Date.now() + minutes * 60000 : 0 });
+  if (done.busy) { toast(L.mode.busy); return; }
+  await refresh();
+  const actions = [];
+  if (done.on + done.off && onSite()) { if (S.settings.autoReload) chrome.tabs.reload(S.tab.id); else actions.push(reloadPage()); }
+  if (done.name || done.left) actions.push({ label: L.undo, run: undoLast });
+  const text = done.name ? L.mode.entered(done.name, done.on, done.off) : done.left ? L.mode.left(done.left) : L.report.nothing;
+  toast(text, actions);
+  if (done.off) countRelief(before, text, actions);
+}
+export const flipMode = (m) => switchMode(S.mode?.id === m.id ? null : m.id);
+
+async function saveModes(modes, mode = S.mode) {
+  await chrome.storage.local.set({ modes, mode });
+  set({ modes, mode });
+  await tell('modes');
+  await refresh();
+  await backUp();
+}
+const editMode = (id, patch, mode) => saveModes(allModes().map((m) => (m.id === id ? { ...m, ...patch } : m)), mode);
+
+// A new mode remembers what is on now, and you are already in it.
+export async function addMode(name = '') {
+  const now = stateOf(S.exts, S.held);
+  const id = `m${Date.now().toString(36)}`;
+  await saveModes([...allModes(), { id, name: name || L.mode.fresh, glyph: glyphFor(normalize(name)), ...now }], { id, before: S.mode?.before || now, want: now, until: 0 });
+  if (name) toast(L.mode.created(name)); else set({ renaming: id });
+}
+export const renameMode = (m, name) => editMode(m.id, { name, glyph: m.auto ? m.glyph : glyphFor(normalize(name)) });
+export const setHours = (id, hours) => editMode(id, { hours });
+
+// The current mode remembers what changed since you entered it.
+export async function keepChanges() {
+  const now = stateOf(S.exts, S.held);
+  const { id, name } = allModes().find((m) => m.id === S.mode.id);
+  const before = [allModes(), S.mode];
+  await editMode(id, { ...now, auto: false }, { ...S.mode, want: now });
+  toast(L.mode.kept(name), [takeBack(() => saveModes(...before))]);
+}
+
+export async function removeMode(id) {
+  const before = [allModes(), S.mode];
+  const { name } = allModes().find((m) => m.id === id);
+  await saveModes(allModes().filter((m) => m.id !== id), S.mode?.id === id ? null : S.mode);
+  toast(L.mode.removed(name), [takeBack(() => saveModes(...before))]);
+}
+
+// What a mode contains, to explain it in its menu.
+export function describeMode(m) {
+  if (!m.auto) return L.mode.holds(...[m.on, m.off].map((ids) => ids.filter((id) => S.byId.has(id)).length));
+  const off = S.groups.filter((g) => READY[m.id].off?.includes(g.id) && g.items.length).map((g) => g.name);
+  return m.id === 'eco' ? L.mode.presets.eco : L.mode.presets[m.id](off.join(', '));
+}
+
+// Hunt: which extension breaks this page?
+
+export const askHunt = () => { set({ hunt: { stage: 'intro' }, view: 'home', query: '', menu: null, toast: null }); };
+export async function startHunt(ids) {
+  const done = await tell('hunt', { tabId: S.hunt?.tabId || S.tab.id, host: S.hunt?.host || siteHere(), ids });
+  if (done.started) { if (IS_POPUP) window.close(); return; }
+  set({ hunt: null });
+  toast(done.busy ? L.mode.busy : L.hunt.nobody);
+}
+export const answerHunt = (works) => tell('hunt-answer', { works });
+export async function stopHunt() {
+  await tell('hunt-stop');
+  set({ hunt: null });
+  await refresh();
+  toast(L.hunt.stopped);
+}
+// choice: 'site' (never here), 'off' (off everywhere) or 'back' (back on).
+export async function closeHunt(choice) {
+  const { found, host } = S.hunt;
+  await tell('hunt-end', { keepOff: choice === 'off' });
+  set({ hunt: null });
+  await refresh();
+  if (choice === 'site') await pin([{ site: host, keys: found.map((id) => `-e:${id}`), names: L.listOf(found.map((id) => headOf(S.byId.get(id).name))) }]);
+}
+
+// Timer: like the light in a stairwell, the extension turns itself off.
+export async function setMinuterie(ids, minutes) {
+  const minuteries = await update('minuteries', (m) => { ids.forEach((id) => { if (minutes) m[id] = minutes; else delete m[id]; }); return m; });
+  const timers = await update('timers', (t) => {
+    for (const id of ids) {
+      if (!minutes) { if (t[id] && !t[id].on) delete t[id]; } else if (S.byId.get(id)?.enabled) t[id] = { at: Date.now() + minutes * 60000, on: false };
+    }
+    return t;
+  });
+  await armTimers(timers);
+  set({ minuteries, timers });
+  await backUp();
+}
+
+export async function dismiss(key, days = 180) {
+  const dismissed = await update('dismissed', (d) => { d[key] = Date.now() + days * DAY; return d; });
+  set({ dismissed, advice: null });
+}
+
+export async function saveSettings(patch) {
+  const settings = await update('settings', (s) => ({ ...s, ...patch }));
+  set({ settings: { ...S.settings, ...settings } });
+  await backUp();
+}
+
+// Features that need a permission from Chrome, asked for when you use them and not before.
+const PERMISSION = { remind: 'webNavigation', sites: 'webNavigation', notify: 'notifications' };
+export const allowed = (name) => Boolean(S.settings[name] && chrome[PERMISSION[name]]);
+export async function allow(name, on) {
+  if (!on) { await saveSettings({ [name]: false }); await release(); return; }
+  if (await ask(PERMISSION[name], { setting: name })) await saveSettings({ [name]: true });
+}
+
+// A permission that nothing uses any more is given back.
+async function release() {
+  const unused = [!S.settings.remind && !Object.keys(S.sites).length && PERMISSION.sites, !S.settings.notify && PERMISSION.notify].filter(Boolean);
+  await chrome.permissions.remove({ permissions: unused }).catch(() => {});
+}
+
+// Chrome's question closes the popup: first write down what to do with the answer, and the service
+// worker will finish the job.
+async function ask(permission, asking) {
+  await chrome.storage.session.set({ asking });
+  const yes = await chrome.permissions.request({ permissions: [permission] });
+  await chrome.storage.session.remove('asking');
+  return yes;
+}
+
+// Site rules
+
+export const siteHere = () => (onSite() ? hostOf(S.tab.url) : null);
+export const canWatchSites = () => Boolean(chrome.webNavigation);
+// The rule of the open site for a group or an extension: 'on', 'off' or nothing.
+export function ruleHere(key) {
+  const here = canWatchSites() && siteHere();
+  const found = here && Object.entries(S.sites).filter(([site]) => isOn(here, site)).flatMap(([, keys]) => keys).find((k) => bare(k) === bare(key));
+  return found ? (found[0] === '-' ? 'off' : 'on') : null;
+}
+
+// rules: [{ site, keys, names, only, once, done }]
+export async function pin(rules, agreed = false) {
+  const asked = rules.map(({ only = false, once = false, ...r }) => ({ ...r, only, once, here: isOn(siteHere() || '', r.site) }));
+  if (!canWatchSites()) {
+    // The first time, explain Chrome's question before asking it.
+    if (!agreed) { set({ voice: { state: 'permit', go: () => pin(rules, true) }, view: 'home', query: '' }); return; }
+    if (!(await ask(PERMISSION.sites, { rules: asked }))) { toast(L.site.refused); return; }
+  }
+  const wasOn = expand(asked.flatMap((r) => r.keys).filter((k) => k[0] !== '-'), S.groups).some((id) => S.byId.get(id)?.enabled);
+  const results = await Promise.all(asked.map((r) => chrome.runtime.sendMessage({ type: 'pin', ...r })));
+  await refresh();
+  const actions = [];
+  const [one] = asked;
+  if (results.some((r) => r.ids.length) && onSite()) { if (S.settings.autoReload) chrome.tabs.reload(S.tab.id); else actions.push(reloadPage()); }
+  if (asked.length === 1 && one.once) actions.push({ label: L.site.here, run: () => pin([{ ...rules[0], once: false }]) });
+  else if (asked.length === 1 && !one.only && wasOn && one.here) actions.push({ label: L.site.elsewhere, run: () => pin([{ ...rules[0], only: true }]) });
+  toast(ruled(asked, results.flatMap((r) => r.neededBy)), actions);
+}
+
+export async function unpin({ site, keys, names }) {
+  await chrome.runtime.sendMessage({ type: 'unpin', site, keys });
+  await refresh();
+  await release();
+  toast(L.site.dropped(names, site));
+}
+export function setRule(key, names, wanted, extra = {}) {
+  const site = Object.keys(S.sites).find((s) => isOn(siteHere(), s) && S.sites[s].some((k) => bare(k) === key)) || siteHere();
+  return wanted ? pin([{ site, keys: [wanted === 'off' ? `-${key}` : key], names, ...extra }]) : unpin({ site, keys: [key], names });
+}
+
+// Copy in a file
+
+export async function saveCopy() {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(await snapshot(), null, 1)], { type: 'application/json' }));
+  link.download = L.settings.copyFile;
+  link.click();
+  toast(L.settings.copySaved);
+}
+export async function openCopy(file) {
+  let good = false;
+  try { good = await restore(JSON.parse(await file.text())); } catch { /* unreadable file */ }
+  if (good) { await refresh(); await saveGroups(S.groups); tell('modes'); }
+  toast(good ? L.settings.copyBack : L.settings.copyBad);
+}
+
+// The list, with everything needed to install it all again: for a colleague, another computer, a forum.
+export async function copyList() {
+  const link = (e) => (e.installType === 'normal' ? `https://chromewebstore.google.com/detail/${e.id}` : e.homepageUrl || '');
+  const lines = S.groups.filter((g) => g.items.length).flatMap((g) => ['', g.name, ...g.items.map((id) => S.byId.get(id)).map((e) => `- ${headOf(e.real || e.name)} ${link(e)}`.trim())]);
+  await navigator.clipboard.writeText([L.settings.listTitle, ...lines].join('\n'));
+  toast(L.settings.listed(S.exts.length));
+}
+
+// Chrome's own pages
+
+const open = (url) => chrome.tabs.create({ url });
+export const openDetails = (id) => open(`chrome://extensions/?id=${id}`);
+export const openOptions = (e) => open(e.optionsUrl);
+export const openShortcuts = () => open('chrome://extensions/shortcuts');
+export const openMicSettings = () => open(`chrome://settings/content/siteDetails?site=${encodeURIComponent(`chrome-extension://${chrome.runtime.id}/`)}`);
+export const openReviews = () => open(`https://chromewebstore.google.com/detail/${chrome.runtime.id}/reviews`);
+export const openFull = (at) => { open(`app.html${typeof at === 'string' ? at : ''}`); if (IS_POPUP) window.close(); };
+export async function uninstall(id) {
+  try { await chrome.management.uninstall(id, { showConfirmDialog: true }); await refresh(); } catch { /* refused in Chrome's window */ }
+}

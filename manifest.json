@@ -1,0 +1,62 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "short_name": "Offtopus",
+  "version": "1.0.1",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "minimum_chrome_version": "127",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "Offtopus",
+    "default_popup": "app.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
+  "background": {
+    "service_worker": "js/background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "management",
+    "storage",
+    "alarms",
+    "activeTab",
+    "scripting",
+    "system.memory",
+    "contextMenus"
+  ],
+  "optional_permissions": [
+    "webNavigation",
+    "notifications"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+E"
+      }
+    },
+    "listen": {
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
+      "description": "__MSG_listen__"
+    },
+    "next-mode": {
+      "suggested_key": {
+        "default": "Alt+Shift+M"
+      },
+      "description": "__MSG_nextMode__"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' chrome:; connect-src 'none'"
+  }
+}

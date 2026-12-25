@@ -1,0 +1,17 @@
+{
+  "name": "offtopus",
+  "private": true,
+  "description": "Chrome extension that turns whole groups of extensions on or off in one click",
+  "homepage": "https://chromewebstore.google.com/detail/bnbfeddnihlcgpfmnbkjlhbhnfnicacg",
+  "repository": "github:iskanderjaiem/offtopus",
+  "author": "Iskander Jaiem",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "pack": "sh scripts/pack.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

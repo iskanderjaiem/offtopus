@@ -1,0 +1,14 @@
+{
+  "name": {
+    "message": "Offtopus : gestionnaire d’extensions"
+  },
+  "description": {
+    "message": "Allumez ou coupez vos extensions par groupe, en un clic. Et trouvez celle qui mange votre mémoire ou casse vos pages."
+  },
+  "listen": {
+    "message": "Ouvrir Offtopus et écouter un ordre"
+  },
+  "nextMode": {
+    "message": "Passer au mode suivant"
+  }
+}

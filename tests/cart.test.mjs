@@ -1,0 +1,87 @@
+import { CART_URL, stageOf, shopOf, offer } from '../js/cart.js';
+const re = new RegExp(CART_URL.replace('(?i)', ''), 'i');
+const carts = [
+  'https://www.amazon.fr/gp/cart/view.html?ref_=nav_cart',
+  'https://www.amazon.fr/cart?x=1',
+  'https://www.fnac.com/basket',
+  'https://www.cdiscount.com/Order/Basket.html',
+  'https://www.zalando.fr/cart/',
+  'https://www.zalando.fr/checkout/confirm',
+  'https://boutique.fr/panier',
+  'https://boutique.fr/panier/',
+  'https://boutique.fr/fr/panier?action=show',
+  'https://maboutique.com/checkouts/cn/abc123/information',
+  'https://shop.exemple.com/cart',
+  'https://cart.payments.ebay.fr/',
+  'https://shoppingcart.aliexpress.com/',
+  'https://www.aliexpress.com/p/shoppingcart/index.html',
+  'https://www.asos.com/fr/bag',
+  'https://www.magasin.fr/checkout/cart/',
+  'https://secure.magasin.fr/orderpipe/delivery',
+  'https://www.hotel.fr/paiement',
+  'https://www.decathlon.fr/checkout/cart#livraison',
+  'https://www.leclerc.fr/mon-panier',
+  'https://www.exemple.co.uk/basket/view',
+];
+const others = [
+  'https://www.cdiscount.com/informatique/ordinateurs-pc-portables/',
+  'https://github.com/actions/checkout',
+  'https://docs.stripe.com/payments/checkout',
+  'https://www.youtube.com/watch?v=cart',
+  'https://fr.wikipedia.org/wiki/Panier',
+  'https://www.lemonde.fr/article/cartable',
+  'https://www.exemple.fr/produits/sac-a-dos',
+  'https://www.maps.fr/carte',
+  'https://www.exemple.fr/?q=panier',
+  'https://developer.apple.com/payment',
+  'https://www.handbags.com/',
+  'https://www.exemple.fr/descartes',
+  'http://localhost:3000/cart',
+  'https://www.basketball.fr/equipes',
+];
+let failed = 0;
+for (const u of carts) {
+  const s = stageOf(u),
+    r = re.test(u);
+  if (!s || !r) {
+    failed++;
+    console.log('missed', u, s, r);
+  }
+}
+for (const u of others) {
+  const s = stageOf(u);
+  if (s && re.test(u)) {
+    failed++;
+    console.log('not a cart', u, s);
+  }
+}
+const shops = ['https://cart.payments.ebay.fr/', 'https://www.amazon.co.uk/cart', 'https://boutique.fr/panier', 'https://secure.shop.com/x']
+  .map(shopOf)
+  .join(' ');
+if (shops !== 'ebay.fr amazon.co.uk boutique.fr shop.com') {
+  failed++;
+  console.log('shops', shops);
+}
+const ex = (on) => [
+  { id: 'w', enabled: on[0], mayEnable: true },
+  { id: 'i', enabled: on[1], mayEnable: true },
+];
+const now = Date.now();
+const o = (on, shops = {}, asked = {}) =>
+  offer({ shop: 'b.fr', shops, asked, watched: ['w', 'i'], exts: ex(on), now }).join(',') || 'nothing';
+const cases = [
+  [o([0, 0]), 'w,i'],
+  [o([0, 1]), 'nothing'],
+  [o([0, 1], { 'b.fr': { ids: ['w'] } }), 'w'],
+  [o([1, 0], { 'b.fr': { ids: ['w'] } }), 'nothing'],
+  [o([0, 0], { 'b.fr': { never: true } }), 'nothing'],
+  [o([0, 0], {}, { 'b.fr': now - 1000 }), 'nothing'],
+];
+for (const [got, want] of cases)
+  if (got !== want) {
+    failed++;
+    console.log(`expected ${want}, got ${got}`);
+  }
+const total = carts.length + others.length + 1 + cases.length;
+console.log(`${total - failed} of ${total} correct`);
+if (failed) process.exitCode = 1;
