@@ -26,6 +26,6 @@ export function Modes() {
   if (S.exts.length < 3) return null;
   return html`<div class="modes" role="group" aria-label=${L.mode.title}>
     ${list.map((m) => html`<${Chip} key=${m.id} m=${m}/>`)}
-    <button type="button" class="add-mode" aria-label=${L.mode.add} title=${L.mode.addHint} onClick=${() => { set({ menu: null }); addMode(); }}><${Icon} name="plus" size=${14}/></button>
+    <button type="button" class="add-mode" aria-label=${L.mode.add} title=${L.mode.addHint} onClick=${() => { set({ menu: null }); addMode(); }}><${Icon} name="plus" size=${14}/>${list.length < 4 && L.mode.label}</button>
   </div>`;
 }

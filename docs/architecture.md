@@ -5,7 +5,7 @@ Offtopus is a Manifest V3 extension written in plain JavaScript modules. The fil
 ## Two parts
 
 - **The popup and the full page** share `app.html`, `app.css` and `js/app.js`. They are drawn with Preact and htm, bundled in `lib/preact.js`.
-- **The service worker**, `js/background.js`, sleeps most of the time. It wakes up for an alarm, a keyboard shortcut, the icon’s menu, a change in the installed extensions, or a site on the user’s list.
+- **The service worker**, `js/background.js`, sleeps most of the time. It wakes up for an alarm, a keyboard shortcut, the icon’s menu, a change in the installed extensions, a site on the user’s list, or a change asked for in the popup. Turning an extension off can close the open tab, and the popup with it: the service worker is there to finish.
 
 No code stays in web pages. Two small functions are injected into the current tab only, and only on demand: one reads slowness figures, the other shows the question card during a search.
 
@@ -14,9 +14,10 @@ No code stays in web pages. Two small functions are injected into the current ta
 | Area | Files |
 | --- | --- |
 | Reading and saving | `store.js` (storage and backup), `state.js` (what is shown, and every action of the interface) |
-| Turning on and off | `actions.js` (on, off, timers, undo) |
+| Turning on and off | `actions.js` (on, off, timers, undo), `tabs.js` (the tabs that close with an extension) |
 | Groups | `classify.js` (group from the name, description and permissions), `tiles.js`, `drag.js` |
 | Modes | `modes.js` (logic), `modes-run.js` (switching and schedules), `mode-view.js` |
+| Clear-out | `declutter.js` (logic), `declutter-run.js` (applies the answers), `declutter-view.js` |
 | Commands | `commands.js` (understands a sentence), `speech/` (vocabulary), `voice.js` (microphone), `bar.js`, `words.js` |
 | Memory and slowness | `measure.js`, `insights.js`, `heat.js` (the map), `picture.js` (the map as an image) |
 | Broken page | `hunt.js` (which question to ask next), `hunt-run.js`, `hunt-view.js`, `page-card.js` |
@@ -25,7 +26,7 @@ No code stays in web pages. Two small functions are injected into the current ta
 | Interface | `parts.js`, `glyphs.js`, `keys.js`, `settings-view.js` |
 | Languages | `lang.js`, `lang/en.js`, `lang/fr.js`, `lang/tools.js` |
 
-`hunt.js`, `cart.js`, `rights.js`, `habits.js`, `insights.js` and `modes.js` hold logic with no side effect, so they are easy to test.
+`hunt.js`, `cart.js`, `rights.js`, `habits.js`, `insights.js`, `modes.js` and `declutter.js` hold logic with no side effect, so they are easy to test.
 
 ## Where data lives
 
@@ -33,7 +34,7 @@ No code stays in web pages. Two small functions are injected into the current ta
 | --- | --- |
 | `chrome.storage.local` | Groups, modes, rules, timers, settings, measurements, known permissions |
 | `chrome.storage.sync` | A copy of the groups, modes, rules and settings |
-| `chrome.storage.session` | What only matters until Chrome closes: undo list, search in progress |
+| `chrome.storage.session` | What only matters until Chrome closes: undo list, tabs to reopen, answers of an unfinished clear-out, search in progress |
 
 ## Permissions
 
@@ -43,10 +44,20 @@ No code stays in web pages. Two small functions are injected into the current ta
 | `storage` | Everything in the table above |
 | `alarms` | Timers, scheduled modes, and one local check a day |
 | `activeTab`, `scripting` | Measuring the current page and asking “Does it work now?” |
+| `sessions` | Reopening the tabs that closed with an extension. Chrome shows no warning for it |
 | `system.memory` | Comparing free memory before and after an extension is turned off |
 | `contextMenus` | The menu of the Offtopus icon |
 | `webNavigation` (optional) | Site rules and the cart reminder |
 | `notifications` (optional) | The clean-up question, once a week at most |
+
+## Tabs that close with an extension
+
+When an extension goes off, Chrome closes every tab that shows one of its own pages, and does not reopen them when it comes back. For a notepad that is a nuisance. For an extension that replaces idle tabs with its own page, it can be dozens of tabs.
+
+- Before and after each change, Offtopus compares the list of recently closed tabs. It keeps the number Chrome gives to each new one, never an address: Chrome does not tell it. Undo gives these numbers back to Chrome, which reopens the tabs in place, with their group and their pin.
+- Chrome only remembers the last 25. An extension that keeps tabs asleep is therefore protected as soon as it is seen, and with more than 25 of its tabs open it stays on, unless the user insists.
+- Such an extension is never paused by a weighing or by the search for a faulty extension.
+- To count the tabs of other extensions without the `tabs` permission, Offtopus asks Chrome to run an empty function in each tab. Chrome refuses, and its reason is not the same for a website and for another extension’s page.
 
 ## Measuring
 

@@ -12,7 +12,7 @@ Issues and pull requests are welcome in English.
 npm test
 ```
 
-They cover the logic: sorting, commands, modes, site rules, the search for a faulty extension, storage, translations and the manifest. A second set opens Offtopus in your Chrome, with a throwaway profile, and turns a group off and on:
+They cover the logic: sorting, commands, modes, site rules, the clear-out, closed tabs, the search for a faulty extension, storage, translations and the manifest. A second set opens Offtopus in your Chrome, with a throwaway profile, and uses it like a person would:
 
 ```sh
 npm run test:browser

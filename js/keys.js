@@ -1,6 +1,6 @@
 // On the keyboard: arrows go to the next button, Enter presses it.
 
-const STOPS = '#q, .enter, .add-mode, .opener, .block, .tiles .switch, .results .switch, .new-tile, .bright, .pale, .choices button, footer button';
+const STOPS = '#q, .enter, .add-mode, .opener, .block, .tiles .switch, .results .switch, .new-tile, .bright, .pale, .choices button, footer button, .clear button';
 const SIDE = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
 const middle = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
 

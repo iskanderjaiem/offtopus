@@ -3,7 +3,7 @@
 import { apply, mark, markNews } from './actions.js';
 import { L, NAME } from './lang.js';
 import { asLists, asMap, goals, listModes, moves, nextChange, normalState, slot, useful } from './modes.js';
-import { listExtensions, load, rules, update, wishes } from './store.js';
+import { listExtensions, load, lockedIn, rules, update, wishes } from './store.js';
 
 // id: the mode to enter, or null to go back to the usual state.
 export async function enterMode(id, until = 0) {
@@ -13,7 +13,7 @@ export async function enterMode(id, until = 0) {
   const nothing = { on: 0, off: 0 };
   if (!saved.groups || (!mode && !saved.mode)) return nothing;
   const normal = normalState(saved.mode, exts, saved.held);
-  const want = mode ? goals(mode, { ...saved, exts, normal, locked: Object.keys(saved.locked || {}) }) : asMap(normal);
+  const want = mode ? goals(mode, { ...saved, exts, normal, locked: lockedIn(saved.locked) }) : asMap(normal);
   const { on, off, held } = moves(want, { exts, held: saved.held, sites: wishes(Object.keys(saved.present), saved) });
   const now = Date.now();
   const hours = mode?.hours && slot(mode.hours, now);
@@ -21,12 +21,12 @@ export async function enterMode(id, until = 0) {
   await chrome.storage.local.set({ held, mode: next });
   // An extension that was due to come back on by itself waits until you leave the mode.
   await update('timers', (t) => { for (const [key, { on: back }] of Object.entries(t)) if (back && want.get(key) === false) delete t[key]; return t; });
-  const { done } = await apply([{ on: false, ids: off, each: true }, { on: true, ids: on }], {
+  const { done, closed, spared, tabs } = await apply([{ on: false, ids: off, each: true }, { on: true, ids: on, restore: !mode }], {
     groups: saved.groups, minuteries: saved.minuteries, back: { mode: saved.mode, held: saved.held },
   });
   await refreshModes();
   const lit = done.filter((d) => d.on).length;
-  return { on: lit, off: done.length - lit, name: mode?.name, left: mode ? null : list.find((m) => m.id === saved.mode.id)?.name };
+  return { on: lit, off: done.length - lit, name: mode?.name, left: mode ? null : list.find((m) => m.id === saved.mode.id)?.name, closed, spared, tabs };
 }
 
 // Schedules: a single alarm, set for the next change.

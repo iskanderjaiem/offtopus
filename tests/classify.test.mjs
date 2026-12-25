@@ -135,11 +135,43 @@ const T = {
     ['Tabliss - A Beautiful New Tab', ''],
     ['Night Eye - Dark mode on any website', ''],
   ],
+  social: [
+    ['WA Web Plus', 'Add features to WhatsApp Web'],
+    ['Reddit Enhancement Suite', 'A suite of modules that enhance your Reddit browsing experience'],
+    ['Old Reddit Redirect', ''],
+    ['Social Fixer for Facebook', ''],
+    ['Bitmoji', ''],
+    ['Messages privés', 'Envoyez des stories Instagram'],
+  ],
+  games: [
+    ['BTRoblox - Making Roblox Better', ''],
+    ['RoPro - Enhance Your Roblox Experience', ''],
+    ['Augmented Steam', 'Augments your Steam Experience'],
+    ['Dino Game - Chrome Dinosaur', ''],
+    ['Boxel Rebound', 'Jump your way through 50 levels'],
+    ['Sudoku du matin', 'Un jeu de casse-tête'],
+  ],
   other: [
     ['Application Launcher', ''],
     ['Mon truc', 'fait des trucs'],
   ],
 };
+// Names that used to fool the sorting: one word looks like another group.
+const TRICKY = {
+  productivity: [
+    ['Absolute Enable Right Click & Copy', 'Force Enable Right Click & Copy'],
+    ['Allow Copy', 'Unblock copy, paste and right click on any website'],
+    ['BlockSite: Block Websites & Stay Focused', ''],
+    ['StayFocusd - Block Distracting Websites', ''],
+    ['Tiny Suspender', 'Automatically suspends unused tabs'],
+  ],
+  marketing: [['TikTok Pixel Helper', '']],
+  adblock: [['Google Analytics Opt-out Add-on (by Google)', '']],
+  games: [['Popup Tetris', 'Play the classic game in a popup']],
+  media: [['Image Downloader', 'Browse and download images on a web page']],
+};
+for (const [id, list] of Object.entries(TRICKY)) T[id].push(...list);
+
 let ok = 0,
   failed = 0;
 for (const [id, l] of Object.entries(T))
