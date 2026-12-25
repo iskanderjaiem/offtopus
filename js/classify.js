@@ -1,16 +1,18 @@
 // Sorts each extension into a group from its name, description and permissions. Everything
 // happens here, nothing is sent.
 
-// Without accents, capitals or punctuation. Letters of every alphabet are kept.
+// Without accents, capitals or punctuation. Letters of every alphabet are kept, and so are the vowels that
+// some of them write as marks. The digits of every alphabet become ours.
+const LETTERS = { œ: 'oe', æ: 'ae', ß: 'ss', ł: 'l', đ: 'd', ø: 'o', ı: 'i' };
 export function normalize(text) {
   return (text || '')
-    .replace(/œ/gi, 'oe')
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/[œæßłđøı]/g, (letter) => LETTERS[letter])
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f\u0591-\u05c7\u0640\u064b-\u0655\u0670]/g, '')
+    .normalize('NFC')
+    .replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, (digit) => (digit < '\u0966' ? digit.charCodeAt() & 15 : digit.charCodeAt() - 0x966))
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
     .trim();
 }
 
@@ -35,7 +37,7 @@ export const CATEGORIES = [
   {
     id: 'cashback', color: 'ambre', glyph: 'piggy', remind: true,
     brands: /\b(widilo|igraal|poulpeo|joko|ebuyclub|capital koala|wanteeed|honey|rakuten|shopback|shoop|topcashback|quidco|swagbucks|letyshops|coupert|cently|capital one shopping|keepa|camelizer|idealo|dealabs|fakespot|safeprice|radins|cash ?backs?|simplycodes|retailmenot|klarna|affirm|meliuz|slickdeals)\b/,
-    words: /\b(codes? promos?|promos?|promotions?|coupons?|cupones|cupom|cupons|gutschein(e|codes?)?|rabattcodes?|buoni sconto|codic[ei] sconto|codigos? (promocional|promocionales|promocionais|de descuento|de desconto)|reembolsos?|preisvergleich|bons? plans?|bons? de reduction|reductions?|remises?|deals?|discounts?|descuentos?|descontos?|sconti|rabatte?|vouchers?|rewards|recompenses|prix|prices?|price (track\w*|histor\w*|drops?)|comparateur|shopping|shoppers?|shop and save|online (shop|store)s?|achats?|marchands?|soldes|pay later)\b/g,
+    words: /\b(cash ?backs?|codes? promos?|promos?|promotions?|coupons?|cupones|cupom|cupons|gutschein(e|codes?)?|rabattcodes?|buoni sconto|codic[ei] sconto|codigos? (promocional|promocionales|promocionais|de descuento|de desconto)|reembolsos?|preisvergleich|bons? plans?|bons? de reduction|reductions?|remises?|deals?|discounts?|descuentos?|descontos?|sconti|rabatte?|vouchers?|rewards|recompenses|prix|prices?|price (track\w*|histor\w*|drops?)|comparateur|shopping|shoppers?|shop and save|online (shop|store)s?|achats?|marchands?|soldes|pay later)\b/g,
   },
   {
     id: 'writing', color: 'sarcelle', glyph: 'translate',
@@ -44,8 +46,8 @@ export const CATEGORIES = [
   },
   {
     id: 'ai', color: 'violet', glyph: 'sparkle',
-    brands: /\b(chatgpt\w*|\w*gpt|openai|claude|gemini|perplexity|copilot|monica|sider|merlin|maxai|harpa|poe|mistral|le chat|deepseek|grok|notebooklm|gpt\w*|glasp|bardeen|chatgenie|aiprm)\b/,
-    words: /\b(ai|ia|ki|gpt|chat ?gpt|openai|llms?|intelligence artificielle|artificial intelligence|inteligencia artificial|intelligenza artificiale|kunstliche intelligenz|chat ?bots?|copilot|prompts?)\b/g,
+    brands: /\b(chatgpt\w*|\w*gpt|openai|claude|gemini|perplexity|copilot|monica|^sider|merlin|maxai|harpa|poe|mistral|le chat|deepseek|grok|notebooklm|gpt\w*|glasp|bardeen|chatgenie|aiprm)\b/,
+    words: /\b(gpt|chat ?gpt|openai|llms?|intelligence artificielle|artificial intelligence|inteligencia artificial|intelligenza artificiale|kunstliche intelligenz|chat ?bots?|copilot|prompts?)\b/g,
   },
   {
     id: 'media', color: 'rose', glyph: 'play',
@@ -115,21 +117,44 @@ export function keepsTabs(ext) {
   return /\bsuspend/.test(name) || (SLEEP.test(all) && TABS.test(all)) || ASLEEP.test(all);
 }
 
+// The clues of the other languages are in clues/, one file each. A word counts from its start, or anywhere in
+// the languages that stick words together (“before”: what Arabic and Hebrew stick in front of them). “*” is the
+// end of a word, “!” says that it stops there, and “_” is
+// up to three words that do not matter.
+const LETTER = '[\\p{L}\\p{M}\\p{N}]';
+let own = {}; // the ones in use, ready to be searched
+function searches(clues) {
+  if (own.clues !== clues) {
+    const { anywhere, before = '', ...lists } = clues;
+    const word = (text) => text.split(' ').map((w) => (w === '_' ? `(?:${LETTER}+ ){0,3}` : `${normalize(w)}${/\*$/.test(w) ? `${LETTER}*` : ''} `)).join('').trim() + (text.endsWith('!') ? `(?!${LETTER})` : '');
+    // The whole word is taken, so that one found in both lists only counts once.
+    const search = (list) => new RegExp(`${anywhere ? '' : `(?<!${LETTER})${before}`}(?:${list.split(', ').map(word).join('|')})${anywhere ? '' : `${LETTER}*`}`, 'gu');
+    own = { clues, ...Object.fromEntries(Object.entries(lists).map(([id, list]) => [id, search(list)])) };
+  }
+  return own;
+}
+
+// “ai” is an ordinary word in Italian or in Romanian, and “ki” in Hungarian. Only the capitals tell, or “.ai”.
+const AI = /(?<![\p{Script=Latin}\p{N}])(?:AI|IA|KI|(?<=\.)ai)(?![\p{Script=Latin}\p{N}])/gu;
+
 // With equal scores, the most telling one wins.
 const PRIORITY = ['vpn', 'adblock', 'security', 'cashback', 'crypto', 'ai', 'writing', 'marketing', 'games', 'dev', 'media', 'social', 'look', 'productivity'];
 
-export function classify(ext) {
-  const name = normalize(`${ext.real || ext.name} ${ext.shortName && ext.shortName !== ext.name ? ext.shortName : ''}`);
-  const desc = normalize(ext.description);
+export function classify(ext, clues) {
+  const read = (text) => normalize((text || '').replace(AI, ' artificial intelligence '));
+  const name = read(`${ext.real || ext.name} ${ext.shortName && ext.shortName !== ext.name ? ext.shortName : ''}`);
+  const desc = read(ext.description);
   const perms = ext.permissions || [];
+  const theirs = clues ? searches(clues) : {};
+  const count = (text, id, words) => new Set([...(text.match(words) || []), ...((theirs[id] && text.match(theirs[id])) || [])]).size;
   let best = 'other';
   let top = 1;
   for (const id of PRIORITY) {
     const cat = CATEGORIES.find((c) => c.id === id);
     let score = cat.brands.test(name) ? 12 : 0;
     if (cat.sites) score += cat.sites.test(name) ? 7 : cat.sites.test(desc) ? 2 : 0;
-    const inName = new Set(name.match(cat.words) || []).size;
-    const inDesc = new Set(desc.match(cat.words) || []).size;
+    const inName = count(name, id, cat.words);
+    const inDesc = count(desc, id, cat.words);
     if (inName) score += 4 + Math.min(inName, 3);
     if (inDesc) score += 1 + Math.min(inDesc, 3);
     if (id === 'vpn' && (perms.includes('vpnProvider') || perms.includes('proxy'))) score += 6;

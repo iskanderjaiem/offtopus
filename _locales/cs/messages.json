@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: správce rozšíření"
+  },
+  "description": {
+    "message": "Zapínejte a vypínejte celé skupiny rozšíření jedním kliknutím. Najděte to, které žere paměť nebo kazí stránku."
+  },
+  "listen": {
+    "message": "Otevřít Offtopus a poslouchat hlasový příkaz"
+  },
+  "nextMode": {
+    "message": "Přepnout na další režim"
+  },
+  "all": {
+    "message": "Vypnout vše, nebo zase zapnout"
+  },
+  "mode1": {
+    "message": "Přepnout na první režim, nebo ho opustit"
+  },
+  "mode2": {
+    "message": "Přepnout na druhý režim, nebo ho opustit"
+  },
+  "mode3": {
+    "message": "Přepnout na třetí režim, nebo ho opustit"
+  },
+  "language": {
+    "message": "cs"
+  },
+  "ext": {
+    "message": "{n:# rozšíření|# rozšíření|# rozšíření}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Práce"
+  },
+  "modes_shopping": {
+    "message": "Nákupy"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Režimy"
+  },
+  "mode_full": {
+    "message": "Režim {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Najít rozšíření, které kazí tuto stránku"
+  },
+  "card_stale": {
+    "message": "Používáte ještě {name}?"
+  },
+  "card_staleText": {
+    "message": "Běží už {n} dní, aniž byste na něj sáhli."
+  },
+  "card_staleMb": {
+    "message": "Běží už {n} dní, aniž byste na něj sáhli, a zabírá {mb}."
+  },
+  "card_yes": {
+    "message": "Ano, nechat"
+  },
+  "card_no": {
+    "message": "Ne, vypnout"
+  },
+  "hunt_ask": {
+    "message": "Funguje to teď?"
+  },
+  "hunt_paused": {
+    "message": "Pozastaveno: {ext}."
+  },
+  "hunt_left": {
+    "message": "Ještě nejvýš {n:# otázka|# otázky|# otázek}."
+  },
+  "hunt_last": {
+    "message": "Poslední otázka."
+  },
+  "hunt_yes": {
+    "message": "Ano, funguje"
+  },
+  "hunt_no": {
+    "message": "Ne, pořád ne"
+  },
+  "hunt_stop": {
+    "message": "Zastavit"
+  },
+  "hunt_loading": {
+    "message": "Obnovuji stránku…"
+  }
+}

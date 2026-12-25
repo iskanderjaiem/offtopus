@@ -49,7 +49,7 @@ const GAP = 4;
 const spot = (b, W, H) => ({ left: `${(b.x / W) * 100}%`, top: `${(b.y / H) * 100}%`, width: `calc(${(b.w / W) * 100}% - ${GAP}px)`, height: `calc(${(b.h / H) * 100}% - ${GAP}px)` });
 
 function Rest({ b, W, H }) {
-  const names = b.rest.map((i) => `${label(i.e)}${costText(i.e.id) ? ` (${costText(i.e.id)})` : ''}`).join(', ');
+  const names = b.rest.map((i) => `${label(i.e)}${costText(i.e.id) ? ` (${costText(i.e.id)})` : ''}`).join(L.between);
   return html`<button type="button" class="block rest" ref=${(el) => { if (el) Object.assign(el.style, spot(b, W, H)); }} title=${names} aria-label=${L.heat.others(b.rest.length, names)} onClick=${openFull}>+${b.rest.length}</button>`;
 }
 
@@ -66,7 +66,7 @@ function Block({ b, W, H }) {
   const now = S.weighing?.now?.includes(e.id);
   const slow = c?.ms >= NOTICEABLE;
   return html`<button type="button" ref=${place} class=${`block ${mode}${slow && c.ms > 105 ? ' hot' : ''}${known ? '' : ' ghost-block'}${now ? ' now' : ''}`}
-    title=${`${label(e)}${known ? `, ${costText(e.id)}${slow ? ` ${L.heat.perPage}` : ''}` : ''}`} aria-label=${mode === 'tiny' ? `${label(e)}, ${costText(e.id) || L.heat.unknown}` : null} onClick=${(ev) => openMenu(ev, 'ext', e.id)}>
+    title=${`${label(e)}${known ? `${L.comma}${costText(e.id)}${slow ? ` ${L.heat.perPage}` : ''}` : ''}`} aria-label=${mode === 'tiny' ? `${label(e)}${L.comma}${costText(e.id) || L.heat.unknown}` : null} onClick=${(ev) => openMenu(ev, 'ext', e.id)}>
     <${ExtIcon} e=${e} size=${mode === 'tall' ? (h > 96 ? 28 : 22) : Math.min(20, w - 8, h - 8)}/>
     ${mode !== 'tiny' && html`<span class="block-text"><b>${label(e)}</b><span>${L.weight(c.mb)}</span>${mode === 'tall' && h > 88 && slow && html`<span>+${L.seconds(c.ms)}</span>`}</span>`}
   </button>`;
@@ -142,7 +142,7 @@ export function Heat() {
 
   const rest = on.length - weighed.length;
   return html`<section class="heat" aria-label=${T.label}>
-    <div class="heat-head"><div><strong>${total}<small>${'\u00a0'}${L.weight(99).slice(3)}</small></strong><span title=${S.page?.host ? T.on(S.page.host) : null}>${slowdown() >= NOTICEABLE ? T.slower(slowdown()) : T.count(weighed.length)}</span></div>
+    <div class="heat-head"><div><strong>${L.number(total)}<small>${'\u00a0'}${L.unit}</small></strong><span title=${S.page?.host ? T.on(S.page.host) : null}>${slowdown() >= NOTICEABLE ? T.slower(slowdown()) : T.count(weighed.length)}</span></div>
       <button type="button" class="small" aria-label=${T.save} title=${T.save} onClick=${() => savePicture(weighed, total)}><${Icon} name="download" size=${15}/></button>
       <button type="button" title=${T.againHint(onSite())} onClick=${() => startWeighing()}><${Icon} name="again" size=${14}/>${T.again}</button></div>
     <${HeatMap} exts=${weighed}/>

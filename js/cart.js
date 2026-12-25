@@ -1,8 +1,10 @@
 // Recognises a cart or a checkout from its address, without ever reading the page.
 
 // Evaluated by Chrome itself: the service worker only wakes up if this expression matches.
-const CARTS = 'carts?|shopping-?cart|basket|mybasket|bag|panier|monpanier|caddie|warenkorb|carrito|cesta|carrinho|sacola|carrello';
-const PAYS = 'checkouts?|orderpipe|payment|paiement|caisse|kasse|pago|pagamento|finalizar-compra';
+const CARTS = 'carts?|shopping-?cart|basket|mybasket|bag|panier|monpanier|caddie|warenkorb|carrito|cesta|carrinho|sacola|carrello'
+  + '|winkelwagen(?:tje)?|winkelmand(?:je)?|varukorg(?:en)?|kundvagn|kurv|indko(?:be|b)skurv|handle(?:kurv|vogn)|ostoskori|koszyk|kosik|kosar|cosul(?:-meu)?|cos-(?:de-)?cumparaturi|sepet(?:im)?|kalathi|keranjang|gio-hang|korzina|koshyk';
+const PAYS = 'checkouts?|orderpipe|payment|paiement|caisse|kasse|pago|pagamento|finalizar-compra'
+  + '|afrekenen|kassan?|kassen|pokladna|penztar|finalizare-comanda|thanh-toan|oformlenie-zakaza';
 const WORDS = `${CARTS}|${PAYS}`;
 export const CART_URL = `(?i)^https?://([^/?#]*[./-])?((${WORDS})[./-][^?#]*|[^/?#]*/([^?#]*[/._-])?(${WORDS})([/._?#-].*)?)$`;
 
@@ -16,7 +18,8 @@ export function stageOf(url) {
   let u;
   try { u = new URL(url); } catch { return null; }
   if (!/^https?:$/.test(u.protocol) || NOT_SHOPS.test(u.host)) return null;
-  const where = `${u.hostname}${u.pathname}`.toLowerCase();
+  // “cart.shop.com” is a cart, “basket.com” may sell anything.
+  const where = `${u.hostname.slice(0, -shopOf(url).length)}${u.pathname}`.toLowerCase();
   if (CART.test(where)) return 'cart';
   return PAY.test(where) ? 'payment' : null;
 }

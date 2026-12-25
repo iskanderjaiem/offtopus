@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: extensiebeheer"
+  },
+  "description": {
+    "message": "Zet hele groepen extensies met één klik aan of uit. Vind degene die je geheugen opvreet of een pagina kapotmaakt."
+  },
+  "listen": {
+    "message": "Offtopus openen en luisteren naar een spraakopdracht"
+  },
+  "nextMode": {
+    "message": "Naar de volgende modus"
+  },
+  "all": {
+    "message": "Alles uitzetten, of weer aanzetten"
+  },
+  "mode1": {
+    "message": "Naar de eerste modus, of die verlaten"
+  },
+  "mode2": {
+    "message": "Naar de tweede modus, of die verlaten"
+  },
+  "mode3": {
+    "message": "Naar de derde modus, of die verlaten"
+  },
+  "language": {
+    "message": "nl"
+  },
+  "ext": {
+    "message": "{n:# extensie|# extensies}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Werk"
+  },
+  "modes_shopping": {
+    "message": "Winkelen"
+  },
+  "modes_eco": {
+    "message": "Eco"
+  },
+  "mode_title": {
+    "message": "Modi"
+  },
+  "mode_full": {
+    "message": "Modus {name}"
+  },
+  "foot_brokenHint": {
+    "message": "De extensie vinden die deze pagina kapotmaakt"
+  },
+  "card_stale": {
+    "message": "Gebruik je {name} nog?"
+  },
+  "card_staleText": {
+    "message": "Staat al {n} dagen aan zonder dat je hem hebt aangeraakt."
+  },
+  "card_staleMb": {
+    "message": "Staat al {n} dagen aan zonder dat je hem hebt aangeraakt, en gebruikt {mb}."
+  },
+  "card_yes": {
+    "message": "Ja, houden"
+  },
+  "card_no": {
+    "message": "Nee, uitzetten"
+  },
+  "hunt_ask": {
+    "message": "Werkt het nu?"
+  },
+  "hunt_paused": {
+    "message": "{ext} gepauzeerd."
+  },
+  "hunt_left": {
+    "message": "Nog hoogstens {n} vragen."
+  },
+  "hunt_last": {
+    "message": "Laatste vraag."
+  },
+  "hunt_yes": {
+    "message": "Ja, het werkt"
+  },
+  "hunt_no": {
+    "message": "Nee, nog steeds kapot"
+  },
+  "hunt_stop": {
+    "message": "Stoppen"
+  },
+  "hunt_loading": {
+    "message": "Pagina vernieuwen…"
+  }
+}

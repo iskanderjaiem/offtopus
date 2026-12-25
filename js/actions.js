@@ -33,13 +33,13 @@ export async function show(windowId) {
   try { await chrome.action.openPopup(windowId ? { windowId } : undefined); return true; } catch { return false; }
 }
 
-// Reopening tabs closes the popup: open it again, with what it had to say.
-export async function giveBack(tabs, text = '', below = false) {
+// Reopening tabs closes the popup: open it again, with what it had to say, see SAID in state.js.
+export async function giveBack(tabs, say = '', below = false) {
   if (!tabs.length) return;
   const popup = (await chrome.runtime.getContexts({ contextTypes: ['POPUP'] })).length > 0;
   await reopen(tabs);
   if (!popup) return;
-  if (text) await chrome.storage.session.set({ said: { text, below, at: Date.now() } });
+  if (say) await chrome.storage.session.set({ said: { say, below, at: Date.now() } });
   await new Promise((r) => { setTimeout(r, 250); });
   await show();
 }

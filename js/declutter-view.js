@@ -52,7 +52,7 @@ function Result() {
     <div class="subject" role="status">
       <img class="mascot" src="icons/128.png" alt=""/>
       ${changed ? html`<h1><span>${T.were(before)}</span> ${T.left(after)}</h1>` : html`<h1>${all ? T.all : T.same}</h1>`}
-      ${(mb >= 10 || closed > 0) && html`<p>${[mb >= 10 && T.freed(mb), closed > 0 && T.closed(closed)].filter(Boolean).join(' ')}</p>`}
+      ${(mb >= 10 || closed > 0) && html`<p>${[mb >= 10 && T.freed(mb), closed > 0 && T.closed(closed)].filter(Boolean).join(L.space)}</p>`}
     </div>
     ${left.length > 0 && html`<div class="leftovers"><h2>${T.leftovers}</h2><ul class="rows">${left.map((e) => html`<li class="row" key=${e.id}><${ExtIcon} e=${e}/><span class="name" title=${e.name}>${label(e)}</span><button type="button" class="soft" aria-label=${`${T.remove} ${label(e)}`} onClick=${() => uninstallAfter(e.id)}>${T.remove}</button></li>`)}</ul></div>`}
     <label class="next"><span>${T.newcomers}</span><${Switch} on=${S.settings.newcomers} label=${T.newcomers} onFlip=${() => saveSettings({ newcomers: !S.settings.newcomers })}/></label>

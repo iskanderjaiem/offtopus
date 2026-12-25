@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: एक्सटेंशन मैनेजर"
+  },
+  "description": {
+    "message": "एक क्लिक में एक्सटेंशन के पूरे ग्रुप चालू या बंद करें। पता लगाएँ कि कौन मेमोरी खा रहा है या पेज बिगाड़ रहा है।"
+  },
+  "listen": {
+    "message": "Offtopus खोलें और वॉइस आदेश सुनें"
+  },
+  "nextMode": {
+    "message": "अगले मोड पर जाएँ"
+  },
+  "all": {
+    "message": "सब बंद करें, या फिर से चालू करें"
+  },
+  "mode1": {
+    "message": "पहले मोड पर जाएँ, या उससे बाहर निकलें"
+  },
+  "mode2": {
+    "message": "दूसरे मोड पर जाएँ, या उससे बाहर निकलें"
+  },
+  "mode3": {
+    "message": "तीसरे मोड पर जाएँ, या उससे बाहर निकलें"
+  },
+  "language": {
+    "message": "hi"
+  },
+  "ext": {
+    "message": "{n} एक्सटेंशन"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "काम"
+  },
+  "modes_shopping": {
+    "message": "खरीदारी"
+  },
+  "modes_eco": {
+    "message": "बचत"
+  },
+  "mode_title": {
+    "message": "मोड"
+  },
+  "mode_full": {
+    "message": "{name} मोड"
+  },
+  "foot_brokenHint": {
+    "message": "वह एक्सटेंशन ढूँढें जो इस पेज को बिगाड़ रहा है"
+  },
+  "card_stale": {
+    "message": "क्या {name} अब भी काम आता है?"
+  },
+  "card_staleText": {
+    "message": "यह {n} दिन से चल रहा है और आपने इसे छुआ नहीं।"
+  },
+  "card_staleMb": {
+    "message": "यह {n} दिन से चल रहा है और आपने इसे छुआ नहीं। यह {mb} लेता है।"
+  },
+  "card_yes": {
+    "message": "हाँ, रखें"
+  },
+  "card_no": {
+    "message": "नहीं, बंद करें"
+  },
+  "hunt_ask": {
+    "message": "क्या अब चल रहा है?"
+  },
+  "hunt_paused": {
+    "message": "{ext} रोके गए।"
+  },
+  "hunt_left": {
+    "message": "ज़्यादा से ज़्यादा {n} सवाल और।"
+  },
+  "hunt_last": {
+    "message": "आखिरी सवाल।"
+  },
+  "hunt_yes": {
+    "message": "हाँ, चल रहा है"
+  },
+  "hunt_no": {
+    "message": "नहीं, अब भी खराब है"
+  },
+  "hunt_stop": {
+    "message": "रोकें"
+  },
+  "hunt_loading": {
+    "message": "पेज फिर से लोड हो रहा है…"
+  }
+}

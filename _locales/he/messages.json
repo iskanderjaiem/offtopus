@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: מנהל התוספים"
+  },
+  "description": {
+    "message": "להפעיל או לכבות קבוצות שלמות של תוספים בלחיצה אחת. ולמצוא את מי שאוכל את הזיכרון או מקלקל דף."
+  },
+  "listen": {
+    "message": "פתיחת Offtopus והאזנה לפקודה קולית"
+  },
+  "nextMode": {
+    "message": "מעבר למצב הבא"
+  },
+  "all": {
+    "message": "לכבות הכול, או להפעיל שוב"
+  },
+  "mode1": {
+    "message": "מעבר למצב הראשון, או יציאה ממנו"
+  },
+  "mode2": {
+    "message": "מעבר למצב השני, או יציאה ממנו"
+  },
+  "mode3": {
+    "message": "מעבר למצב השלישי, או יציאה ממנו"
+  },
+  "language": {
+    "message": "he"
+  },
+  "ext": {
+    "message": "{n:תוסף אחד|שני תוספים|# תוספים}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "עבודה"
+  },
+  "modes_shopping": {
+    "message": "קניות"
+  },
+  "modes_eco": {
+    "message": "חיסכון"
+  },
+  "mode_title": {
+    "message": "מצבים"
+  },
+  "mode_full": {
+    "message": "מצב {name}"
+  },
+  "foot_brokenHint": {
+    "message": "איתור התוסף שמקלקל את הדף הזה"
+  },
+  "card_stale": {
+    "message": "{name} עדיין בשימוש?"
+  },
+  "card_staleText": {
+    "message": "הוא פועל כבר {n:יום|יומיים|# ימים} בלי שנגעת בו."
+  },
+  "card_staleMb": {
+    "message": "הוא פועל כבר {n:יום|יומיים|# ימים} בלי שנגעת בו, ותופס {mb}."
+  },
+  "card_yes": {
+    "message": "כן, להשאיר"
+  },
+  "card_no": {
+    "message": "לא, לכבות"
+  },
+  "hunt_ask": {
+    "message": "זה עובד עכשיו?"
+  },
+  "hunt_paused": {
+    "message": "בהשהיה: {ext}."
+  },
+  "hunt_left": {
+    "message": "עוד {n} שאלות לכל היותר."
+  },
+  "hunt_last": {
+    "message": "שאלה אחרונה."
+  },
+  "hunt_yes": {
+    "message": "כן, עובד"
+  },
+  "hunt_no": {
+    "message": "לא, עדיין לא עובד"
+  },
+  "hunt_stop": {
+    "message": "עצירה"
+  },
+  "hunt_loading": {
+    "message": "הדף נטען מחדש…"
+  }
+}

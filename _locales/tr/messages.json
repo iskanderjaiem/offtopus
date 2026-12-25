@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: uzantı yöneticisi"
+  },
+  "description": {
+    "message": "Uzantı gruplarını tek tıkla topluca açıp kapatın. Belleğinizi yiyen veya sayfayı bozan uzantıyı bulun."
+  },
+  "listen": {
+    "message": "Offtopus’u aç ve sesli komutu dinle"
+  },
+  "nextMode": {
+    "message": "Sonraki moda geç"
+  },
+  "all": {
+    "message": "Hepsini kapat veya yeniden aç"
+  },
+  "mode1": {
+    "message": "İlk moda geç veya moddan çık"
+  },
+  "mode2": {
+    "message": "İkinci moda geç veya moddan çık"
+  },
+  "mode3": {
+    "message": "Üçüncü moda geç veya moddan çık"
+  },
+  "language": {
+    "message": "tr"
+  },
+  "ext": {
+    "message": "{n} uzantı"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "İş"
+  },
+  "modes_shopping": {
+    "message": "Alışveriş"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Modlar"
+  },
+  "mode_full": {
+    "message": "{name} modu"
+  },
+  "foot_brokenHint": {
+    "message": "Bu sayfayı bozan uzantıyı bul"
+  },
+  "card_stale": {
+    "message": "{name} hâlâ işinize yarıyor mu?"
+  },
+  "card_staleText": {
+    "message": "{n} gündür hiç dokunmadığınız hâlde açık."
+  },
+  "card_staleMb": {
+    "message": "{n} gündür hiç dokunmadığınız hâlde açık ve {mb} yer kaplıyor."
+  },
+  "card_yes": {
+    "message": "Evet, kalsın"
+  },
+  "card_no": {
+    "message": "Hayır, kapat"
+  },
+  "hunt_ask": {
+    "message": "Şimdi çalışıyor mu?"
+  },
+  "hunt_paused": {
+    "message": "{ext} duraklatıldı."
+  },
+  "hunt_left": {
+    "message": "En fazla {n} soru daha."
+  },
+  "hunt_last": {
+    "message": "Son soru."
+  },
+  "hunt_yes": {
+    "message": "Evet, çalışıyor"
+  },
+  "hunt_no": {
+    "message": "Hayır, hâlâ bozuk"
+  },
+  "hunt_stop": {
+    "message": "Durdur"
+  },
+  "hunt_loading": {
+    "message": "Sayfa yenileniyor…"
+  }
+}

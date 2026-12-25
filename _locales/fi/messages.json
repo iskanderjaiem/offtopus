@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: laajennusten hallinta"
+  },
+  "description": {
+    "message": "Kytke kokonaisia laajennusryhmiä päälle tai pois yhdellä napsautuksella. Löydä se, joka syö muistisi tai rikkoo sivun."
+  },
+  "listen": {
+    "message": "Avaa Offtopus ja kuuntele puhekomentoa"
+  },
+  "nextMode": {
+    "message": "Vaihda seuraavaan tilaan"
+  },
+  "all": {
+    "message": "Kytke kaikki pois tai takaisin päälle"
+  },
+  "mode1": {
+    "message": "Vaihda ensimmäiseen tilaan tai poistu siitä"
+  },
+  "mode2": {
+    "message": "Vaihda toiseen tilaan tai poistu siitä"
+  },
+  "mode3": {
+    "message": "Vaihda kolmanteen tilaan tai poistu siitä"
+  },
+  "language": {
+    "message": "fi"
+  },
+  "ext": {
+    "message": "{n:# laajennus|# laajennusta}"
+  },
+  "time_mb": {
+    "message": "{n} Mt"
+  },
+  "modes_work": {
+    "message": "Työ"
+  },
+  "modes_shopping": {
+    "message": "Ostokset"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Tilat"
+  },
+  "mode_full": {
+    "message": "Tila {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Etsi laajennus, joka rikkoo tämän sivun"
+  },
+  "card_stale": {
+    "message": "Onko {name} vielä käytössäsi?"
+  },
+  "card_staleText": {
+    "message": "Se on ollut päällä {n} päivää, etkä ole koskenut siihen."
+  },
+  "card_staleMb": {
+    "message": "Se on ollut päällä {n} päivää, etkä ole koskenut siihen. Se vie {mb}."
+  },
+  "card_yes": {
+    "message": "Kyllä, pidä"
+  },
+  "card_no": {
+    "message": "Ei, kytke pois"
+  },
+  "hunt_ask": {
+    "message": "Toimiiko se nyt?"
+  },
+  "hunt_paused": {
+    "message": "{ext} tauolla."
+  },
+  "hunt_left": {
+    "message": "Enintään {n:# kysymys|# kysymystä} jäljellä."
+  },
+  "hunt_last": {
+    "message": "Viimeinen kysymys."
+  },
+  "hunt_yes": {
+    "message": "Kyllä, toimii"
+  },
+  "hunt_no": {
+    "message": "Ei, yhä rikki"
+  },
+  "hunt_stop": {
+    "message": "Lopeta"
+  },
+  "hunt_loading": {
+    "message": "Ladataan sivua uudelleen…"
+  }
+}

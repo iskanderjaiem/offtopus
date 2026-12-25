@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus：拡張機能マネージャー"
+  },
+  "description": {
+    "message": "拡張機能をグループごとにワンクリックでオン・オフ。メモリを食べる拡張機能や、ページを壊す拡張機能も見つかります。"
+  },
+  "listen": {
+    "message": "Offtopus を開いて音声の指示を聞く"
+  },
+  "nextMode": {
+    "message": "次のモードに切り替える"
+  },
+  "all": {
+    "message": "すべてオフにする、またはオンに戻す"
+  },
+  "mode1": {
+    "message": "1 番目のモードに切り替える、または終了する"
+  },
+  "mode2": {
+    "message": "2 番目のモードに切り替える、または終了する"
+  },
+  "mode3": {
+    "message": "3 番目のモードに切り替える、または終了する"
+  },
+  "language": {
+    "message": "ja"
+  },
+  "ext": {
+    "message": "拡張機能 {n} 個"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "仕事"
+  },
+  "modes_shopping": {
+    "message": "ショッピング"
+  },
+  "modes_eco": {
+    "message": "エコ"
+  },
+  "mode_title": {
+    "message": "モード"
+  },
+  "mode_full": {
+    "message": "{name}モード"
+  },
+  "foot_brokenHint": {
+    "message": "このページを壊している拡張機能を探す"
+  },
+  "card_stale": {
+    "message": "{name} はまだ使っていますか？"
+  },
+  "card_staleText": {
+    "message": "{n} 日間、触らないまま動き続けています。"
+  },
+  "card_staleMb": {
+    "message": "{n} 日間、触らないまま動き続け、{mb} を使っています。"
+  },
+  "card_yes": {
+    "message": "はい、残す"
+  },
+  "card_no": {
+    "message": "いいえ、オフにする"
+  },
+  "hunt_ask": {
+    "message": "直りましたか？"
+  },
+  "hunt_paused": {
+    "message": "{ext}を一時停止中。"
+  },
+  "hunt_left": {
+    "message": "質問はあと最大 {n} 回です。"
+  },
+  "hunt_last": {
+    "message": "最後の質問です。"
+  },
+  "hunt_yes": {
+    "message": "はい、直りました"
+  },
+  "hunt_no": {
+    "message": "いいえ、まだです"
+  },
+  "hunt_stop": {
+    "message": "やめる"
+  },
+  "hunt_loading": {
+    "message": "ページを再読み込みしています…"
+  }
+}

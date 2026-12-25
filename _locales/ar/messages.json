@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: مدير الإضافات"
+  },
+  "description": {
+    "message": "شغّل أو أوقف مجموعات كاملة من الإضافات بنقرة واحدة. واعثر على الإضافة التي تلتهم الذاكرة أو تعطّل صفحة."
+  },
+  "listen": {
+    "message": "فتح Offtopus والاستماع إلى أمر صوتي"
+  },
+  "nextMode": {
+    "message": "الانتقال إلى الوضع التالي"
+  },
+  "all": {
+    "message": "إيقاف الكل أو إعادة تشغيله"
+  },
+  "mode1": {
+    "message": "الانتقال إلى الوضع الأول أو الخروج منه"
+  },
+  "mode2": {
+    "message": "الانتقال إلى الوضع الثاني أو الخروج منه"
+  },
+  "mode3": {
+    "message": "الانتقال إلى الوضع الثالث أو الخروج منه"
+  },
+  "language": {
+    "message": "ar"
+  },
+  "ext": {
+    "message": "{n:إضافة واحدة|إضافتين|# إضافات|# إضافة|# إضافة}"
+  },
+  "time_mb": {
+    "message": "{n} م.ب"
+  },
+  "modes_work": {
+    "message": "العمل"
+  },
+  "modes_shopping": {
+    "message": "التسوق"
+  },
+  "modes_eco": {
+    "message": "التوفير"
+  },
+  "mode_title": {
+    "message": "الأوضاع"
+  },
+  "mode_full": {
+    "message": "وضع {name}"
+  },
+  "foot_brokenHint": {
+    "message": "البحث عن الإضافة التي تعطّل هذه الصفحة"
+  },
+  "card_stale": {
+    "message": "هل ما زلت تستخدم {name}؟"
+  },
+  "card_staleText": {
+    "message": "تعمل منذ {n:يوم|يومين|# أيام|# يومًا|# يوم} من دون أن تلمسها."
+  },
+  "card_staleMb": {
+    "message": "تعمل منذ {n:يوم|يومين|# أيام|# يومًا|# يوم} من دون أن تلمسها، وتستهلك {mb}."
+  },
+  "card_yes": {
+    "message": "نعم، أبقِها"
+  },
+  "card_no": {
+    "message": "لا، أوقفها"
+  },
+  "hunt_ask": {
+    "message": "هل تعمل الآن؟"
+  },
+  "hunt_paused": {
+    "message": "متوقفة مؤقتًا: {ext}."
+  },
+  "hunt_left": {
+    "message": "الأسئلة المتبقية على الأكثر: {n}."
+  },
+  "hunt_last": {
+    "message": "السؤال الأخير."
+  },
+  "hunt_yes": {
+    "message": "نعم، تعمل"
+  },
+  "hunt_no": {
+    "message": "لا، ما زالت معطلة"
+  },
+  "hunt_stop": {
+    "message": "إيقاف"
+  },
+  "hunt_loading": {
+    "message": "جارٍ إعادة تحميل الصفحة…"
+  }
+}

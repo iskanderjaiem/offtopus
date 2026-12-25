@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: udvidelsesadministrator"
+  },
+  "description": {
+    "message": "Tænd eller sluk hele grupper af udvidelser med ét klik. Find den, der æder din hukommelse eller ødelægger en side."
+  },
+  "listen": {
+    "message": "Åbn Offtopus, og lyt efter en stemmekommando"
+  },
+  "nextMode": {
+    "message": "Skift til næste tilstand"
+  },
+  "all": {
+    "message": "Sluk alt, eller tænd det igen"
+  },
+  "mode1": {
+    "message": "Skift til den første tilstand, eller forlad den"
+  },
+  "mode2": {
+    "message": "Skift til den anden tilstand, eller forlad den"
+  },
+  "mode3": {
+    "message": "Skift til den tredje tilstand, eller forlad den"
+  },
+  "language": {
+    "message": "da"
+  },
+  "ext": {
+    "message": "{n:# udvidelse|# udvidelser}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Arbejde"
+  },
+  "modes_shopping": {
+    "message": "Shopping"
+  },
+  "modes_eco": {
+    "message": "Øko"
+  },
+  "mode_title": {
+    "message": "Tilstande"
+  },
+  "mode_full": {
+    "message": "Tilstanden {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Find den udvidelse, der ødelægger siden"
+  },
+  "card_stale": {
+    "message": "Bruger du stadig {name}?"
+  },
+  "card_staleText": {
+    "message": "Den har været tændt i {n} dage, uden at du har rørt den."
+  },
+  "card_staleMb": {
+    "message": "Den har været tændt i {n} dage, uden at du har rørt den, og bruger {mb}."
+  },
+  "card_yes": {
+    "message": "Ja, behold den"
+  },
+  "card_no": {
+    "message": "Nej, sluk den"
+  },
+  "hunt_ask": {
+    "message": "Virker det nu?"
+  },
+  "hunt_paused": {
+    "message": "{ext} på pause."
+  },
+  "hunt_left": {
+    "message": "Højst {n} spørgsmål mere."
+  },
+  "hunt_last": {
+    "message": "Sidste spørgsmål."
+  },
+  "hunt_yes": {
+    "message": "Ja, det virker"
+  },
+  "hunt_no": {
+    "message": "Nej, stadig ødelagt"
+  },
+  "hunt_stop": {
+    "message": "Stop"
+  },
+  "hunt_loading": {
+    "message": "Genindlæser siden…"
+  }
+}

@@ -14,7 +14,7 @@ const listOf = (ids) => L.listOf(ids.map(nameOf), ids.length > 3 ? 2 : 3);
 function what(line) {
   if (line.ids) return L.past[line.by](listOf(line.ids));
   const named = line.group === '*' ? L.past.everything : S.groups.find((g) => g.id === line.group)?.name;
-  return [line.on.length && L.past.on(named || listOf(line.on)), line.off.length && L.past.off(named || listOf(line.off))].filter(Boolean).join('. ');
+  return [line.on.length && L.past.on(named || listOf(line.on)), line.off.length && L.past.off(named || listOf(line.off))].filter(Boolean).join(L.stop);
 }
 
 function Line({ line }) {
@@ -25,7 +25,7 @@ function Line({ line }) {
   const glyph = group?.glyph || GLYPH[line.by] || allModes().find((m) => m.name === line.name)?.glyph || 'power';
   return html`<li class=${`row${line.on?.length || line.by === 'updated' || line.by === 'new' ? ' on lit' : ''}`} data-color=${group?.color || 'ardoise'}>
     ${only ? html`<${ExtIcon} e=${only}/>` : html`<span class="chip small"><${Icon} name=${glyph} size=${15}/></span>`}
-    <span class="name" title=${ids.map(nameOf).join('\n')}>${what(line)}<span class="from">${when(line.at)}${line.ids ? '' : `, ${causeOf(line)}`}</span></span>
+    <span class="name" title=${ids.map(nameOf).join('\n')}>${what(line)}<span class="from">${L.capital(`${when(line.at)}${line.ids ? '' : `${L.comma}${causeOf(line)}`}`)}</span></span>
     ${lost && html`<button type="button" class="soft" onClick=${() => openStore(lost)}>${L.past.again}</button>`}
     ${!line.ids && html`<button type="button" class="quiet" aria-label=${`${L.past.restore}: ${what(line)}`} title=${L.past.restore} onClick=${() => goBackTo(line.at)}><${Icon} name="back" size=${16}/></button>`}
   </li>`;
@@ -37,7 +37,7 @@ export function HistoryView() {
   return html`<div class="settings past">
     <h1>${L.past.title}</h1>
     ${!days.size && html`<p class="empty">${L.past.empty}</p>`}
-    ${[...days].map(([day, lines]) => html`<section key=${day}><h2>${day}</h2><ul class="rows results">${lines.map((line) => html`<${Line} key=${line.at} line=${line}/>`)}</ul></section>`)}
+    ${[...days].map(([day, lines]) => html`<section key=${day}><h2>${L.capital(day)}</h2><ul class="rows results">${lines.map((line) => html`<${Line} key=${line.at} line=${line}/>`)}</ul></section>`)}
     <p class="past-note">${L.past.note}${days.size > 0 && html` <button type="button" class="link" onClick=${forgetPast}>${L.past.forget}</button>`}</p>
   </div>`;
 }

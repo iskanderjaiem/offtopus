@@ -31,21 +31,23 @@ Neither covers everything, so please also try your change by hand and say in the
 
 | To do this | Look here |
 | --- | --- |
-| Make an extension land in the right group | `js/classify.js`, then add a case to `tests/classify.test.mjs` |
+| Make an extension land in the right group | `js/classify.js`, then add a case to `tests/classify.test.mjs`. The words of 24 other languages are in `js/clues/` |
 | Fix or reword a text | `js/lang/`, one file per language. A new text needs the same key in every file: write it in English where you do not speak the language, and say so in the pull request |
-| Teach a new spoken or typed phrase | `js/speech/`, then add a case to the `tests/commands-` file of that language |
+| Teach a new spoken or typed phrase | `js/speech/`, then add a case to the `tests/commands-` file of that language, or to `tests/orders.json` |
 | Change the look | `app.css`. `tests/colors.test.mjs` checks that switches, icons and texts stay easy to see |
 
 ## Improve or add a language
 
-No native speaker has read the German, Italian, Portuguese and Spanish texts yet. If a sentence sounds odd in your language, change it: that alone is a good pull request.
+Most of these texts have not been read by a native speaker yet. If a sentence sounds odd in your language, change it: that alone is a good pull request.
 
 To add a language, with `xx` as its code:
 
-1. Copy `js/lang/en.js` and `js/speech/en.js` to `xx.js` and translate them. The first one holds the sentences, the second one the ways of giving a command.
-2. Add its name, and the names of the groups and modes, to `js/lang/names.js`. Then add the language to `js/lang.js` and `js/lang/all.js`.
-3. Copy `_locales/en/messages.json` to your language’s folder and translate it. The description must stay within 132 characters.
-4. Copy `tests/commands-en.test.mjs` to `tests/commands-xx.test.mjs` with the sentences people would really say. `npm test` tells you what is missing.
+1. Copy `js/lang/en.js` to `xx.js` and translate the sentences. The comment at the top explains the braces.
+2. Add its name to `js/lang/names.js`, and its code to `RIGHT_TO_LEFT` if it is read that way.
+3. In `js/speech/`, copy the file of a language close to yours. It is only made of lists of words. `common.js` says what each list is for.
+4. Do the same in `js/clues/`: the words that tell what an extension does. `js/classify.js` explains the signs.
+5. Copy `_locales/en/messages.json` to your language’s folder and translate the first eight messages. The description must stay within 132 characters. `npm run words` writes the others.
+6. Add thirteen orders to `tests/orders.json` and six names to `tests/clues.test.mjs`. `npm test` tells you what is missing.
 
 ## Propose a change
 

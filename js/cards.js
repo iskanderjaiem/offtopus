@@ -2,7 +2,7 @@
 // then the tips.
 
 import { html } from '../lib/preact.js';
-import { headOf } from './classify.js';
+import { QUIET, headOf } from './classify.js';
 import { L } from './lang.js';
 import { MANY } from './declutter.js';
 import { S, adopt, agree, allAdvice, allow, clearCount, dismiss, dropClear, forgetNewcomer, groupOf, habitHere, openClear, openDetails, openReviews, saveSettings, set, setMinuterie, toast, trust, turnOff, uninstall } from './state.js';
@@ -50,7 +50,7 @@ const andNext = (act) => async () => { await act(); set({ advice: news() }); };
 
 // Installed lately. Only if you asked to be asked.
 function newcomer() {
-  const e = S.settings.newcomers && S.exts.find((x) => S.newcomers[x.id] && x.enabled && x.mayDisable);
+  const e = S.settings.newcomers && S.exts.find((x) => S.newcomers[x.id] && x.enabled && x.mayDisable && !QUIET.has(groupOf(x.id)?.id));
   return e ? { kind: 'newcomer', key: `newcomer:${e.id}`, ids: [e.id] } : null;
 }
 
@@ -69,7 +69,7 @@ const CARDS = {
   gained: ({ ids: [id], added, at }) => {
     const can = added.map((r) => L.rights[r](everywhere(S.byId.get(id))));
     const cutIt = andNext(async () => { await trust(id); await turnOff([id]); });
-    return { icon: 'key', title: L.card.gained(nameOf(id)), text: L.card.gainedText(L.listOf(can), (Date.now() - at) / 86400000), shut: andNext(() => trust(id)), actions: [{ label: L.card.cut, main: true, run: cutIt }, { label: L.card.trust, run: andNext(() => trust(id)) }] };
+    return { icon: 'key', title: L.card.gained(nameOf(id)), text: L.card.gainedText(L.both(can), (Date.now() - at) / 86400000), shut: andNext(() => trust(id)), actions: [{ label: L.card.cut, main: true, run: cutIt }, { label: L.card.trust, run: andNext(() => trust(id)) }] };
   },
   asks: ({ key, ids: [id] }) => ({ icon: 'key', title: L.card.asks(nameOf(id)), text: L.card.asksText, actions: [{ label: L.card.asksSee, main: true, run: andNext(() => agree(id)) }, { label: L.card.asksLeave, run: andNext(() => dismiss(key, FOREVER)) }] }),
   habit: (a) => ({ icon: 'pin', title: L.card.habit(a.on, a.name), text: L.card.habitText(a.n, a.site), actions: [{ label: L.card.habitYes, main: true, run: () => adopt(a) }, { label: L.card.thanks, run: () => dismiss(a.key, FOREVER) }] }),

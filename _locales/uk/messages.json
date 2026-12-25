@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: менеджер розширень"
+  },
+  "description": {
+    "message": "Вмикайте й вимикайте цілі групи розширень одним кліком. Знайдіть те, що з’їдає пам’ять або ламає сторінку."
+  },
+  "listen": {
+    "message": "Відкрити Offtopus і слухати голосову команду"
+  },
+  "nextMode": {
+    "message": "Перейти в наступний режим"
+  },
+  "all": {
+    "message": "Вимкнути все або ввімкнути знову"
+  },
+  "mode1": {
+    "message": "Перейти в перший режим або вийти з нього"
+  },
+  "mode2": {
+    "message": "Перейти в другий режим або вийти з нього"
+  },
+  "mode3": {
+    "message": "Перейти в третій режим або вийти з нього"
+  },
+  "language": {
+    "message": "uk"
+  },
+  "ext": {
+    "message": "{n:# розширення|# розширення|# розширень}"
+  },
+  "time_mb": {
+    "message": "{n} МБ"
+  },
+  "modes_work": {
+    "message": "Робота"
+  },
+  "modes_shopping": {
+    "message": "Покупки"
+  },
+  "modes_eco": {
+    "message": "Еко"
+  },
+  "mode_title": {
+    "message": "Режими"
+  },
+  "mode_full": {
+    "message": "Режим «{name}»"
+  },
+  "foot_brokenHint": {
+    "message": "Знайти розширення, яке ламає цю сторінку"
+  },
+  "card_stale": {
+    "message": "{name} ще потрібне?"
+  },
+  "card_staleText": {
+    "message": "Працює {n:# день|# дні|# днів}, а ви його не чіпали."
+  },
+  "card_staleMb": {
+    "message": "Працює {n:# день|# дні|# днів}, а ви його не чіпали, і займає {mb}."
+  },
+  "card_yes": {
+    "message": "Так, лишити"
+  },
+  "card_no": {
+    "message": "Ні, вимкнути"
+  },
+  "hunt_ask": {
+    "message": "Тепер працює?"
+  },
+  "hunt_paused": {
+    "message": "На паузі {ext}."
+  },
+  "hunt_left": {
+    "message": "Лишилося не більше {n:# запитання|# запитань|# запитань}."
+  },
+  "hunt_last": {
+    "message": "Останнє запитання."
+  },
+  "hunt_yes": {
+    "message": "Так, працює"
+  },
+  "hunt_no": {
+    "message": "Ні, досі зламано"
+  },
+  "hunt_stop": {
+    "message": "Стоп"
+  },
+  "hunt_loading": {
+    "message": "Оновлюю сторінку…"
+  }
+}

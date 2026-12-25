@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: 확장 프로그램 관리자"
+  },
+  "description": {
+    "message": "클릭 한 번으로 확장 프로그램 그룹 전체를 켜고 끄세요. 메모리를 먹거나 페이지를 망가뜨리는 확장 프로그램도 찾아내요."
+  },
+  "listen": {
+    "message": "Offtopus를 열고 음성 명령 듣기"
+  },
+  "nextMode": {
+    "message": "다음 모드로 전환"
+  },
+  "all": {
+    "message": "모두 끄기 또는 다시 켜기"
+  },
+  "mode1": {
+    "message": "첫 번째 모드로 전환 또는 나가기"
+  },
+  "mode2": {
+    "message": "두 번째 모드로 전환 또는 나가기"
+  },
+  "mode3": {
+    "message": "세 번째 모드로 전환 또는 나가기"
+  },
+  "language": {
+    "message": "ko"
+  },
+  "ext": {
+    "message": "확장 프로그램 {n}개"
+  },
+  "time_mb": {
+    "message": "{n}MB"
+  },
+  "modes_work": {
+    "message": "업무"
+  },
+  "modes_shopping": {
+    "message": "쇼핑"
+  },
+  "modes_eco": {
+    "message": "절약"
+  },
+  "mode_title": {
+    "message": "모드"
+  },
+  "mode_full": {
+    "message": "{name} 모드"
+  },
+  "foot_brokenHint": {
+    "message": "이 페이지를 망가뜨리는 확장 프로그램 찾기"
+  },
+  "card_stale": {
+    "message": "{name}, 아직 쓰시나요?"
+  },
+  "card_staleText": {
+    "message": "{n}일 동안 한 번도 건드리지 않았는데 계속 켜져 있어요."
+  },
+  "card_staleMb": {
+    "message": "{n}일 동안 한 번도 건드리지 않았는데 계속 켜져 있고 {mb}를 써요."
+  },
+  "card_yes": {
+    "message": "네, 유지할게요"
+  },
+  "card_no": {
+    "message": "아니요, 끌게요"
+  },
+  "hunt_ask": {
+    "message": "이제 잘 되나요?"
+  },
+  "hunt_paused": {
+    "message": "{ext} 일시중지됨."
+  },
+  "hunt_left": {
+    "message": "남은 질문은 최대 {n}개예요."
+  },
+  "hunt_last": {
+    "message": "마지막 질문이에요."
+  },
+  "hunt_yes": {
+    "message": "네, 잘 돼요"
+  },
+  "hunt_no": {
+    "message": "아니요, 아직 이상해요"
+  },
+  "hunt_stop": {
+    "message": "중지"
+  },
+  "hunt_loading": {
+    "message": "페이지를 새로고침하는 중…"
+  }
+}

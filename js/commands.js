@@ -25,6 +25,9 @@ function takeDuration(s) {
   return { minutes: 0, delay: 0, rest: s };
 }
 
+// Most languages go through word lists first, see speech/common.js.
+const read = (text) => (G.read || normalize)(text);
+const show = (text) => (G.show ? G.show(text) : text);
 const clean = (s) => s.replace(G.filler, ' ').replace(/\s+/g, ' ').trim();
 const singular = (s) => s.split(' ').map((w) => (w.length > 3 ? w.replace(/[sx]$/, '') : w)).join(' ');
 const tight = (s) => singular(s).replace(/ /g, '');
@@ -45,20 +48,22 @@ function similarity(a, b) {
 // Everything that can be named: the groups, each extension with its nickname, then the modes.
 export function buildCatalog(groups, exts, modes = []) {
   tune();
+  G.know?.([...groups.map((g) => g.name), ...exts.flatMap((e) => [e.name, headOf(e.name)]), ...modes.map((m) => m.name)].map(normalize));
   const entries = [];
   for (const g of groups) {
     const base = CATEGORIES.some((c) => c.id === g.id);
-    const keys = new Set([clean(normalize(g.name)), ...(base ? G.alias[g.id] : [])]);
+    const name = clean(read(g.name));
+    const keys = new Set([name, ...(base ? G.alias[g.id] : [])]);
     if (!base || g.name !== L.groups[g.id]) {
-      for (const w of clean(normalize(g.name)).split(' ')) if (w.length > 3) keys.add(w);
+      for (const w of name.split(' ')) if (w.length > 3) keys.add(w);
     }
     entries.push({ type: 'group', id: g.id, label: g.name, keys: [...keys].filter(Boolean) });
   }
   for (const e of exts) {
     const names = [e.name, headOf(e.name), e.shortName, e.real && headOf(e.real)];
-    entries.push({ type: 'ext', id: e.id, label: e.name, keys: [...new Set(names.map(normalize))].filter((k) => k.length > 1) });
+    entries.push({ type: 'ext', id: e.id, label: e.name, keys: [...new Set(names.filter(Boolean).map(read))].filter((k) => k.length > 1) });
   }
-  for (const m of modes) entries.push({ type: 'mode', id: m.id, label: m.name, keys: [normalize(m.name), ...(m.name === L.modes[m.id] ? G.mode.alias[m.id] : [])] });
+  for (const m of modes) entries.push({ type: 'mode', id: m.id, label: m.name, keys: [read(m.name), ...(m.name === L.modes[m.id] ? G.mode.alias[m.id] : [])] });
   return entries;
 }
 
@@ -72,6 +77,8 @@ function score(part, key) {
   // “chat gpt” for ChatGPT search
   if (part.length > 4 && inKey.some((_, i) => i && tight(inKey.slice(0, i).join(' ')) === tight(part))) return 87;
   if (part.length > 2 && words.every((w) => inKey.some((k) => k === w || (w.length > 3 && k.startsWith(w))))) return 82;
+  // A name with the ending of its case: “Bitwardent”, “Bitwardenin”
+  if (G.cases && part.length > 4 && words.every((w) => inKey.some((k) => k.length > 3 && w.startsWith(k) && w.length < k.length + 5))) return 81;
   return 0;
 }
 
@@ -120,7 +127,7 @@ function targetsOf(text, catalog) {
     if (!part) continue;
     const hits = resolve(part, p.trim(), catalog);
     if (hits.length) hits.forEach((h) => { if (!found.includes(h)) found.push(h); });
-    else unknown.push(p.trim().replace(G.articles, ''));
+    else unknown.push(show(p.trim().replace(G.articles, '')));
   }
   return { found, unknown };
 }
@@ -128,7 +135,7 @@ function targetsOf(text, catalog) {
 // Separates the place from the rest. site: the one in the open tab, if there is one.
 function takePlace(raw, site) {
   const address = G.address.exec(raw);
-  let s = normalize((address ? raw.replace(address[0], ' ') : raw).replace(/[,;+&/]/g, ` ${G.join} `));
+  let s = read((address ? raw.replace(address[0], ' ') : raw).replace(/[,;+&/،、，；]/g, ` ${G.join} `));
   const always = s.search(G.always) >= 0;
   const only = s.search(G.only) >= 0;
   const never = s.search(G.never) >= 0;
@@ -138,7 +145,7 @@ function takePlace(raw, site) {
   const named = always || only || never ? G.named : null;
   let place = null;
   if (address) { const [host, ...part] = address[1].split('/').filter(Boolean); place = [host.toLowerCase().replace(/^www\./, ''), ...part].join('/'); }
-  else if (here.test(s)) { place = site || '?'; s = s.replace(here, ' '); } else if (named?.test(s)) { place = `?${named.exec(s)[1]}`; s = s.replace(named, ' '); }
+  else if (here.test(s)) { place = site || '?'; s = s.replace(here, ' '); } else if (named?.test(s)) { const [all, name = all] = named.exec(s); place = `?${name}`; s = s.replace(named, ' '); }
   s = s.replace(G.always, ' ');
   if (place) s = s.replace(G.only, ' ').replace(G.never, ' ');
   // Without “always” or “never”, “turn off the ad blocker here” only applies to this visit.
@@ -156,18 +163,19 @@ function takeMode(raw, s, catalog) {
   const [hit] = wanted ? resolve(wanted, wanted, catalog.filter((c) => c.type === 'mode')) : [];
   if (save.test(rest)) { const name = (nameIn(raw) || '').trim().slice(0, 24); return { act: 'save', name: name && name[0].toUpperCase() + name.slice(1) }; }
   if (leave.test(rest)) return { act: 'leave' };
-  return hit ? { act: 'enter', id: hit.id, name: hit.label, minutes } : { act: 'enter', unknown: wanted };
+  return hit ? { act: 'enter', id: hit.id, name: hit.label, minutes } : { act: 'enter', unknown: show(wanted) };
 }
 
 // Returns null if the sentence is not a command: it is then a search.
-export function parse(text, catalog, site = null) {
+export function parse(sentence, catalog, site = null) {
   tune();
-  const raw = text || '';
+  const raw = sentence || '';
   const none = { undo: false, clauses: [], unknown: [] };
-  const spoken = G.prepare(normalize(raw));
+  const text = read(raw);
+  const spoken = G.prepare(text);
   if (G.hunt.test(spoken)) return { ...none, hunt: true };
   if (G.weigh.test(spoken)) return { ...none, weigh: true };
-  const ask = Object.keys(G.ask).find((kind) => G.ask[kind].test(normalize(raw)));
+  const ask = Object.keys(G.ask).find((kind) => G.ask[kind].test(text));
   if (ask) return { ...none, ask };
   const mode = takeMode(raw, spoken, catalog);
   if (mode && !mode.unknown && (mode.act !== 'enter' || mode.id)) return { ...none, mode };
@@ -193,12 +201,15 @@ function parseChange(text, catalog, site) {
   if (!verbs.length) return null;
 
   const clauses = [];
+  const early = takeDuration(s.slice(0, verbs[0].index));
   verbs.forEach((m, i) => {
     const end = i + 1 < verbs.length ? verbs[i + 1].index : s.length;
     const { minutes, delay, rest } = takeDuration(s.slice(m.index + m[0].length, end));
     const [head, ...tail] = rest.split(G.except);
+    // “In ten minutes, turn off…”, “except my passwords, turn off everything”.
+    if (!i) tail.push(...early.rest.split(G.except).slice(1));
     const { found, unknown } = targetsOf(head, catalog);
-    const except = targetsOf(tail.join(` ${G.join} `), catalog);
+    const except = targetsOf(tail.join(` ${G.plus || G.join} `), catalog);
     // “Everything off” is the same as “turn off everything”.
     const every = G.every.test(head) || (!i && !clean(head) && G.every.test(s.slice(0, m.index))) || (verbs.length === 1 && G.extensions.test(head));
     const keep = Boolean(m[1]);
@@ -211,8 +222,8 @@ function parseChange(text, catalog, site) {
       targets: keep ? [] : found,
       except: keep ? found : except.found,
       unknown: [...unknown, ...except.unknown],
-      minutes,
-      delay,
+      minutes: minutes || (i || delay ? 0 : early.minutes),
+      delay: delay || (i || minutes ? 0 : early.delay),
       place: at.place,
       only: at.only,
       lasting: at.lasting,

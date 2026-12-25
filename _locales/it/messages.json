@@ -22,5 +22,71 @@
   },
   "mode3": {
     "message": "Passa alla terza modalità, o esci"
+  },
+  "language": {
+    "message": "it"
+  },
+  "ext": {
+    "message": "{n:# estensione|# estensioni}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Lavoro"
+  },
+  "modes_shopping": {
+    "message": "Shopping"
+  },
+  "modes_eco": {
+    "message": "Eco"
+  },
+  "mode_title": {
+    "message": "Modalità"
+  },
+  "mode_full": {
+    "message": "Modalità {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Trova l’estensione che rompe questa pagina"
+  },
+  "card_stale": {
+    "message": "Usi ancora {name}?"
+  },
+  "card_staleText": {
+    "message": "È accesa da {n} giorni senza che tu l’abbia toccata."
+  },
+  "card_staleMb": {
+    "message": "È accesa da {n} giorni senza che tu l’abbia toccata, e occupa {mb}."
+  },
+  "card_yes": {
+    "message": "Sì, tienila"
+  },
+  "card_no": {
+    "message": "No, spegnila"
+  },
+  "hunt_ask": {
+    "message": "Ora funziona?"
+  },
+  "hunt_paused": {
+    "message": "{ext} in pausa."
+  },
+  "hunt_left": {
+    "message": "Al massimo altre {n} domande."
+  },
+  "hunt_last": {
+    "message": "Ultima domanda."
+  },
+  "hunt_yes": {
+    "message": "Sì, funziona"
+  },
+  "hunt_no": {
+    "message": "No, ancora rotta"
+  },
+  "hunt_stop": {
+    "message": "Ferma"
+  },
+  "hunt_loading": {
+    "message": "Ricarico la pagina…"
   }
 }
