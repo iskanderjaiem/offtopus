@@ -1,4 +1,4 @@
-import { classify, CATEGORIES } from '../js/classify.js';
+import { classify, CATEGORIES, normalize } from '../js/classify.js';
 const T = {
   adblock: [
     ['uBlock Origin', 'Finally, an efficient blocker. Easy on CPU and memory.'],
@@ -170,7 +170,140 @@ const TRICKY = {
   games: [['Popup Tetris', 'Play the classic game in a popup']],
   media: [['Image Downloader', 'Browse and download images on a web page']],
 };
-for (const [id, list] of Object.entries(TRICKY)) T[id].push(...list);
+// The names Chrome shows in German, Spanish, Italian and Portuguese.
+const ABROAD = {
+  adblock: [
+    ['AdBlock – Bester Werbeblocker', 'Blockiert Werbung und Pop-ups'],
+    ['Adblock Plus - kostenloser Adblocker', ''],
+    ['AdGuard Werbeblocker', ''],
+    ['Werbung blockieren für YouTube', ''],
+    ['Keine Cookie-Banner', 'Entfernt Cookie-Hinweise'],
+    ['Bloqueador de anuncios Pro', ''],
+    ['Bloquear anuncios en la web', 'Bloquea anuncios y ventanas emergentes'],
+    ['Adiós cookies', 'Oculta los avisos de cookies'],
+    ['Bloqueador de propagandas', 'Bloqueia anúncios e pop-ups'],
+    ['Bloqueio de anúncios', ''],
+    ['Blocca pubblicità', 'Blocca annunci e popup'],
+    ['Blocco annunci per tutti i siti', ''],
+    ['Il miglior blocco pubblicità', ''],
+  ],
+  writing: [
+    ['Google Übersetzer', ''],
+    ['LanguageTool: KI-Grammatik- & Rechtschreibprüfung', ''],
+    ['DeepL: Übersetze und schreibe mit KI', ''],
+    ['Wörterbuch', 'Wörter per Doppelklick nachschlagen'],
+    ['Traductor de Google', ''],
+    ['LanguageTool: corrector gramatical y ortográfico con IA', ''],
+    ['Diccionario rápido', 'Busca palabras con doble clic'],
+    ['Google Tradutor', ''],
+    ['Corretor ortográfico e gramatical', ''],
+    ['Dicionário de português', ''],
+    ['Google Traduttore', ''],
+    ['Correttore grammaticale con IA', ''],
+    ['Dizionario italiano', ''],
+  ],
+  security: [
+    ['Bitwarden Passwort-Manager', ''],
+    ['Kostenloser Passwortmanager', 'Speichert Ihre Passwörter'],
+    ['Virenschutz für Chrome', 'Warnt vor gefährlichen Websites'],
+    ['Gestor de contraseñas', ''],
+    ['Antivirus en línea', 'Protección contra sitios peligrosos'],
+    ['Gerenciador de Senhas', ''],
+    ['Gestore di password', ''],
+    ['Generatore di password sicure', ''],
+  ],
+  cashback: [
+    ['PayPal Honey: Automatische Gutscheine und Prämien', ''],
+    ['Cashback-Radar & Gutscheine', ''],
+    ['Rabattcodes finden', 'Testet Gutscheincodes an der Kasse'],
+    ['PayPal Honey: Cupones automáticos y reembolsos', ''],
+    ['Cupones y descuentos', ''],
+    ['Cuponomia - Cupom e Cashback', ''],
+    ['Cupons de desconto automáticos', ''],
+    ['Codici sconto automatici', ''],
+    ['Coupon e buoni sconto', ''],
+  ],
+  vpn: [
+    ['Kostenloses VPN für Chrome', ''],
+    ['VPN gratis para Chrome', ''],
+    ['VPN grátis ilimitado', ''],
+    ['VPN gratuita e sicura', ''],
+  ],
+  look: [
+    ['Dunkelmodus für alle Websites', ''],
+    ['Dunkler Modus', ''],
+    ['Neuer Tab mit schönen Hintergründen', ''],
+    ['Modo oscuro para todas las webs', ''],
+    ['Nueva pestaña con fondos bonitos', ''],
+    ['Modo escuro para sites', ''],
+    ['Nova guia com paisagens', ''],
+    ['Modalità scura per tutti i siti', ''],
+    ['Nuova scheda con sfondi', ''],
+  ],
+  media: [
+    ['Lautstärkeregler', ''],
+    ['Lautstärke-Booster', 'Macht den Ton lauter'],
+    ['Videos herunterladen', 'Videos von Websites speichern'],
+    ['Amplificador de volumen', ''],
+    ['Descargador de vídeos', ''],
+    ['Baixar vídeos da web', ''],
+    ['Aumentar o volume', ''],
+    ['Scarica video dal web', ''],
+    ['Amplificatore volume', ''],
+  ],
+  productivity: [
+    ['Bildschirmfoto aufnehmen', 'Ganze Seite als Bild'],
+    ['Notizblock', ''],
+    ['Tab-Manager für viele Tabs', ''],
+    ['Aufgabenliste', ''],
+    ['Kalender', ''],
+    ['Captura de pantalla completa', ''],
+    ['Bloc de notas', ''],
+    ['Administrador de pestañas', ''],
+    ['Lista de tareas', ''],
+    ['Captura de tela da página inteira', ''],
+    ['Bloco de notas', ''],
+    ['Gerenciador de guias', ''],
+    ['Lista de tarefas', ''],
+    ['Cattura schermo intero', ''],
+    ['Blocco note', ''],
+    ['Gestore di schede', ''],
+    ['Elenco attività', ''],
+  ],
+  ai: [
+    ['KI-Assistent für jede Seite', 'ChatGPT und mehr'],
+    ['Asistente de IA', 'Resume cualquier página'],
+    ['Assistente de IA', ''],
+    ['Assistente IA', 'Riassume ogni pagina'],
+  ],
+  games: [
+    ['Kostenlose Spiele', ''],
+    ['Juego de la serpiente', ''],
+    ['Jogo da cobrinha', ''],
+    ['Gioco del serpente', ''],
+  ],
+  crypto: [
+    ['Krypto-Wallet', 'Bitcoin und Ethereum'],
+    ['Billetera cripto', ''],
+    ['Carteira de criptomoedas', ''],
+    ['Portafoglio di criptovalute', ''],
+  ],
+  dev: [
+    ['JSON-Formatierer', ''],
+    ['Formateador de JSON', ''],
+    ['Formatador de JSON', ''],
+    ['Formattatore JSON', ''],
+    ['Farbpipette', ''],
+    ['Selector de color', ''],
+  ],
+  social: [
+    ['WhatsApp-Benachrichtigungen', ''],
+    ['Descargar historias de Instagram', ''],
+    ['Ferramentas para WhatsApp Web', ''],
+    ['Messaggi di WhatsApp in evidenza', ''],
+  ],
+};
+for (const lists of [TRICKY, ABROAD]) for (const [id, list] of Object.entries(lists)) (T[id] ??= []).push(...list);
 
 let ok = 0,
   failed = 0;
@@ -183,5 +316,14 @@ for (const [id, l] of Object.entries(T))
       console.log(`expected ${id}, got ${r}: ${name}`);
     }
   }
+// What is compared when you search: no accents, no capitals, and the letters of every alphabet.
+const WRITTEN = { 'Correcteur d’Œuvres': 'correcteur d oeuvres', 'Übersetzer für Straßen': 'ubersetzer fur strassen', '広告ブロック・プロ': '広告ブロック プロ', '한국어 사전!': '한국어 사전', 'Переводчик (Beta)': 'переводчик beta' };
+for (const [name, want] of Object.entries(WRITTEN)) {
+  if (normalize(name) === want) ok++;
+  else {
+    failed++;
+    console.log(`expected “${want}”, got “${normalize(name)}”`);
+  }
+}
 console.log(`${ok} of ${ok + failed} correct`);
 if (failed) process.exitCode = 1;

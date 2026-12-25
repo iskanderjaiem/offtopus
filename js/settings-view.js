@@ -1,9 +1,10 @@
 import { html, useEffect, useState } from '../lib/preact.js';
 import { sitesIn } from './habits.js';
 import { L, LANGS } from './lang.js';
-import { IS_POPUP, S, allow, allowed, canWatchSites, clearCount, copyList, forgetHabits, nameOfKey, openClear, openCopy, openFull, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, unpin } from './state.js';
+import { IS_POPUP, S, allow, allowed, canWatchSites, clearCount, copyList, forgetHabits, nameOfKey, openClear, openCopy, openEarlier, openFull, openHistory, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, tell, unpin } from './state.js';
 import { Icon, Switch } from './parts.js';
 import { bare } from './store.js';
+import { dayOf } from './words.js';
 import { canListen, installLocalVoice, localVoice } from './voice.js';
 
 function Voice() {
@@ -22,7 +23,7 @@ function Shortcuts() {
   const key = (name) => list.find((c) => c.name === name)?.shortcut || L.settings.keyNone;
   const T = L.settings;
   return html`<div class="setting"><${Icon} name="keyboard" size=${20}/><div><h2>${T.keys}</h2>
-    <p class="keys"><span>${T.keyOpen} <kbd>${key('_execute_action')}</kbd></span><span>${T.keyTalk} <kbd>${key('listen')}</kbd></span><span>${T.keyMode} <kbd>${key('next-mode')}</kbd></span></p></div>
+    <p class="keys"><span>${T.keyOpen} <kbd>${key('_execute_action')}</kbd></span><span>${T.keyTalk} <kbd>${key('listen')}</kbd></span><span>${T.keyMode} <kbd>${key('next-mode')}</kbd></span><span>${T.keyAll} <kbd>${key('all')}</kbd></span></p></div>
     <button type="button" class="soft" onClick=${openShortcuts}>${T.change}</button></div>`;
 }
 
@@ -45,15 +46,22 @@ function Copy() {
   const [input] = useState(() => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => i.files[0] && openCopy(i.files[0]); return i; });
   // Choosing a file closes the popup on some systems: use the full page instead.
   const T = L.settings;
-  return html`<div class="setting"><${Icon} name="save" size=${20}/><div><h2>${T.copy}</h2><p>${T.copyText}</p>
-    <div class="pair-buttons"><button type="button" class="soft" onClick=${saveCopy}>${T.copySave}</button><button type="button" class="soft" onClick=${() => (IS_POPUP ? openFull('#reglages') : input.click())}>${T.copyOpen}</button><button type="button" class="soft" onClick=${copyList}>${T.copyList}</button></div></div></div>`;
+  return html`<div class="setting"><${Icon} name="save" size=${20}/><div><h2>${T.copy}</h2><p>${S.unsynced ? T.copyBig : T.copyText}</p><p>${T.copyHint}</p>
+    <div class="pair-buttons"><button type="button" class="soft" onClick=${saveCopy}>${T.copySave}</button><button type="button" class="soft" onClick=${() => (IS_POPUP ? openFull('#reglages') : input.click())}>${T.copyOpen}</button><button type="button" class="soft" onClick=${copyList}>${T.copyList}</button>
+    ${S.copies.length > 0 && html`<select value="" aria-label=${T.copyEarlier} onChange=${(e) => openEarlier(Number(e.target.value))}><option value="">${T.copyEarlier}</option>${S.copies.map(({ at }) => html`<option key=${at} value=${String(at)}>${dayOf(at)}</option>`)}</select>`}</div></div></div>`;
 }
 
 function Language() {
   const T = L.settings;
-  const pick = async (e) => { await saveSettings({ lang: e.target.value }); await refresh(); chrome.runtime.sendMessage({ type: 'modes' }); };
+  const pick = async (e) => { await saveSettings({ lang: e.target.value }); await refresh(); tell('modes'); };
   return html`<div class="setting"><${Icon} name="translate" size=${20}/><div><h2>${T.lang}</h2><p>${T.langText}</p></div>
     <select value=${S.settings.lang} aria-label=${T.lang} onChange=${pick}><option value="">${T.langAuto}</option>${LANGS.map(({ code, label }) => html`<option key=${code} value=${code}>${label}</option>`)}</select></div>`;
+}
+
+function Appearance() {
+  const T = L.settings;
+  return html`<div class="setting"><${Icon} name="palette" size=${20}/><div><h2>${T.theme}</h2><p>${T.themeText}</p></div>
+    <select value=${S.settings.theme} aria-label=${T.theme} onChange=${(e) => saveSettings({ theme: e.target.value })}>${Object.entries(T.themes).map(([code, name]) => html`<option key=${code} value=${code}>${name}</option>`)}</select></div>`;
 }
 
 function About() {
@@ -70,6 +78,7 @@ export function SettingsView() {
   const T = L.settings;
   return html`<div class="settings">
     <h1>${T.title}</h1>
+    <div class="setting"><${Icon} name="history" size=${20}/><div><h2>${T.past}</h2><p>${T.pastText}</p></div><button type="button" class="soft" onClick=${openHistory}>${T.pastOpen}</button></div>
     <div class="setting"><${Icon} name="cart" size=${20}/><div><h2>${T.cart}</h2><p>${T.cartText}</p>
       ${shops.length > 0 && html`<p>${T.shops(shops.length, never)} <button type="button" class="link" onClick=${forget}>${T.forget}</button></p>`}</div>
       <${Switch} on=${allowed('remind')} label=${T.cart} onFlip=${() => allow('remind', !allowed('remind'))}/></div>
@@ -88,6 +97,7 @@ export function SettingsView() {
     <${Copy}/>
     <div class="setting"><${Icon} name="puzzle" size=${20}/><div><h2>${T.sort}</h2><p>${T.sortText}</p></div><button type="button" class="soft" onClick=${resetGroups}>${T.sortDo}</button></div>
     <${Language}/>
+    <${Appearance}/>
     <${About}/>
   </div>`;
 }

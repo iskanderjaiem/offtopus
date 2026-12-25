@@ -17,11 +17,14 @@ export const DEFAULTS = {
   homes: {}, // { id: group }: the place of each extension, even uninstalled
   sorting: 0, // version of the automatic sorting, see catchUp
   sites: {}, // { site: ['g:group', '-e:id'] }: on during the visit, or off with “-”
+  hours: {}, // { 'g:group' or 'e:id': { days, from, to } }: on at these hours, off the rest of the time
   held: {}, // { id: 'on' | 'off' }: turned on or off by a site, to be put back afterwards
   modes: null, // [{ id, name, glyph, on, off, hours }]: null until the starting modes are changed
   mode: null, // { id, before, want, until }: the current one, and the state to get back when leaving
-  slots: {}, // { mode: start }: schedule slot already handled, so as not to enter it again once left
+  slots: {}, // { mode, 'g:group' or 'e:id': start }: schedule slot already handled, so as not to do it again
+  stars: [], // [ids]: the ones to keep at hand
   nicks: {}, // { id: nickname }
+  notes: {}, // { id: text }: a few words for yourself
   fresh: {}, // { id: date }: last installation or update
   rights: {}, // { id: [version, ...permissions] }: to see what an update adds
   alerts: {}, // { id: { added, at, seen } }: added permissions, to tell you about
@@ -30,18 +33,22 @@ export const DEFAULTS = {
   shops: {}, // { shop: { ids, never } }: only those where you answered
   dismissed: {}, // { tip: ignored until }
   noticed: {}, // { id: date }: already mentioned in a notification
+  why: {}, // { id: { at, by, name } }: the last time it went on or off, and what asked for it
+  names: {}, // { id: { name, store } }: to name an extension that is gone
   newcomers: {}, // { id: date }: installed lately, to ask how much you need them
   invited: 0, // since when the clear-out has been suggested
   tips: 0, // how many times the hint about dragging was shown
   lastNotice: 0,
   paused: [], // off during a weighing, to be turned back on whatever happens
-  settings: { remind: false, notify: false, unusedDays: 60, autoReload: false, lang: '', newcomers: false },
+  unsynced: false, // the last backup was too big for Chrome to sync
+  copies: [], // [{ at, text }]: the setup of the last days, one a day, the last one first
+  settings: { remind: false, notify: false, unusedDays: 60, autoReload: false, lang: '', newcomers: false, theme: '' },
 };
 
 export async function load() {
   const saved = await chrome.storage.local.get(DEFAULTS);
   saved.settings = { ...DEFAULTS.settings, ...saved.settings };
-  speak(saved.settings.lang);
+  await speak(saved.settings.lang);
   return saved;
 }
 
@@ -122,8 +129,8 @@ export function wishes(open, { sites, groups, locked }) {
 
 // Backup: the groups, the modes and the rules, never the visited sites or the measurements.
 // Chrome syncs it between the computers of the same account.
-const KEPT = ['groups', 'homes', 'sorting', 'locked', 'minuteries', 'sites', 'modes', 'nicks', 'settings'];
-const PIECE = 7000; // a synced item cannot exceed 8 KB
+const KEPT = ['groups', 'homes', 'sorting', 'locked', 'minuteries', 'hours', 'stars', 'sites', 'modes', 'nicks', 'notes', 'settings'];
+const PIECE = 1300; // letters. A synced item cannot exceed 8 KB, and a letter takes up to six bytes
 
 export async function snapshot() {
   const { groups, ...rest } = Object.fromEntries(Object.entries(await load()).filter(([k]) => KEPT.includes(k)));
@@ -134,9 +141,17 @@ export async function snapshot() {
 }
 
 export async function backUp() {
+  const letters = [...JSON.stringify(await snapshot())]; // an emoji is never cut in two
+  const pieces = Object.fromEntries(Array.from({ length: Math.ceil(letters.length / PIECE) }, (_, i) => [`copie${i}`, letters.slice(i * PIECE, (i + 1) * PIECE).join('')]));
+  // More than 100 KB is too much for Chrome: the settings say so.
+  const unsynced = await chrome.storage.sync.set({ copies: Object.keys(pieces).length, ...pieces }).then(() => false, (error) => /QUOTA_BYTES/.test(error.message));
+  if (unsynced !== (await load()).unsynced) await chrome.storage.local.set({ unsynced });
+}
+
+// Once a day, if something changed: a mistake can be taken back a week later.
+export async function keepCopy() {
   const text = JSON.stringify(await snapshot());
-  const pieces = Object.fromEntries(Array.from({ length: Math.ceil(text.length / PIECE) }, (_, i) => [`copie${i}`, text.slice(i * PIECE, (i + 1) * PIECE)]));
-  await chrome.storage.sync.set({ copies: Object.keys(pieces).length, ...pieces }).catch(() => {}); // no account or no room: too bad
+  if (text !== 'null') await update('copies', (all) => (all[0]?.text === text ? undefined : [{ at: Date.now(), text }, ...all].slice(0, 10)));
 }
 
 // The file can come from anywhere: only take what has the right shape.
@@ -145,7 +160,7 @@ const isIds = (v) => Array.isArray(v) && v.every(isText);
 const only = (map, good) => Object.fromEntries(Object.entries(map && typeof map === 'object' ? map : {}).filter(([, v]) => good(v)));
 const isHours = (h) => ['week', 'end', 'all'].includes(h?.days) && [h.from, h.to].every((m) => Number.isInteger(m) && m >= 0 && m < 1440);
 const cleanModes = (modes) => (Array.isArray(modes) ? modes : []).filter((m) => isText(m?.id) && isText(m.name) && (m.auto ? m.id in READY : isIds(m.on) && isIds(m.off)))
-  .map(({ id, name, glyph, auto, on, off, hours }) => ({ id, name: name.slice(0, 24), glyph: isText(glyph) ? glyph : 'star', ...(auto ? { auto: true } : { on, off }), ...(isHours(hours) ? { hours } : {}) }));
+  .map(({ id, name, glyph, auto, on, off, hours, boot }) => ({ id, name: name.slice(0, 24), glyph: isText(glyph) ? glyph : 'star', ...(auto ? { auto: true } : { on, off }), ...(isHours(hours) ? { hours } : {}), ...(boot === true ? { boot } : {}) }));
 
 export async function restore(copy) {
   if (copy?.offtopus !== 1 || !Array.isArray(copy.groups)) return false;
@@ -154,17 +169,20 @@ export async function restore(copy) {
   }));
   if (!groups.some((g) => g.id === 'other')) return false;
   const { settings } = await load();
-  const { unusedDays, autoReload, lang } = copy.settings || {};
+  const { unusedDays, autoReload, lang, theme } = copy.settings || {};
   await chrome.storage.local.set({
     groups,
     homes: only(copy.homes, isText),
     sorting: Number(copy.sorting) || 0,
     locked: only(copy.locked, (v) => typeof v === 'boolean'),
     minuteries: only(copy.minuteries, Number.isFinite),
+    hours: only(copy.hours, isHours),
+    stars: isIds(copy.stars) ? copy.stars : [],
     sites: only(copy.sites, isIds),
     modes: copy.modes ? cleanModes(copy.modes) : null,
     nicks: only(copy.nicks, (v) => isText(v) && v.length <= 40),
-    settings: { ...settings, unusedDays: Number.isFinite(unusedDays) ? unusedDays : settings.unusedDays, autoReload: autoReload === true, lang: isText(lang) ? lang : '' },
+    notes: only(copy.notes, (v) => isText(v) && v.length <= 200),
+    settings: { ...settings, unusedDays: Number.isFinite(unusedDays) ? unusedDays : settings.unusedDays, autoReload: autoReload === true, lang: isText(lang) ? lang : '', theme: ['light', 'dark'].includes(theme) ? theme : '' },
   });
   return true;
 }

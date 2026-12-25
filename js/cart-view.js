@@ -1,10 +1,9 @@
 // In the cart: turn cashback on before paying.
 
 import { html, useState } from '../lib/preact.js';
-import { apply } from './actions.js';
 import { update } from './store.js';
 import { L } from './lang.js';
-import { S, set } from './state.js';
+import { S, set, tell } from './state.js';
 import { ExtIcon, Icon, Switch, label } from './parts.js';
 
 async function leave(patch) {
@@ -22,8 +21,8 @@ export function CartView() {
   const [always, setAlways] = useState(false);
   const go = async () => {
     const chosen = [...picked];
-    if (always) await chrome.runtime.sendMessage({ type: 'pin', site: shop, keys: chosen.map((id) => `e:${id}`), only: false, here: true });
-    else await apply([{ on: true, ids: chosen, minutes: 60 }], { groups: S.groups, minuteries: S.minuteries });
+    if (always) await tell('pin', { site: shop, keys: chosen.map((id) => `e:${id}`), only: false, here: true });
+    else await tell('apply', { steps: [{ on: true, ids: chosen, minutes: 60 }], by: 'cart' });
     await leave({ ids: chosen });
     await chrome.tabs.reload(tabId).catch(() => {});
     window.close();

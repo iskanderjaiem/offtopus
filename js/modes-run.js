@@ -2,7 +2,7 @@
 
 import { apply, mark, markNews } from './actions.js';
 import { L, NAME } from './lang.js';
-import { asLists, asMap, goals, listModes, moves, nextChange, normalState, slot, useful } from './modes.js';
+import { asLists, asMap, goals, listModes, moves, nextChange, normalState, slot, stand, timed, useful } from './modes.js';
 import { listExtensions, load, lockedIn, rules, update, wishes } from './store.js';
 
 // id: the mode to enter, or null to go back to the usual state.
@@ -10,6 +10,7 @@ export async function enterMode(id, until = 0) {
   const [saved, exts] = await Promise.all([rules(), listExtensions()]);
   const list = listModes(saved.modes);
   const mode = list.find((m) => m.id === id);
+  const former = list.find((m) => m.id === saved.mode?.id)?.name;
   const nothing = { on: 0, off: 0 };
   if (!saved.groups || (!mode && !saved.mode)) return nothing;
   const normal = normalState(saved.mode, exts, saved.held);
@@ -22,22 +23,45 @@ export async function enterMode(id, until = 0) {
   // An extension that was due to come back on by itself waits until you leave the mode.
   await update('timers', (t) => { for (const [key, { on: back }] of Object.entries(t)) if (back && want.get(key) === false) delete t[key]; return t; });
   const { done, closed, spared, tabs } = await apply([{ on: false, ids: off, each: true }, { on: true, ids: on, restore: !mode }], {
-    groups: saved.groups, minuteries: saved.minuteries, back: { mode: saved.mode, held: saved.held },
+    groups: saved.groups, minuteries: saved.minuteries, back: { mode: saved.mode, held: saved.held }, by: mode ? 'mode' : 'left', name: mode?.name || former,
   });
   await refreshModes();
   const lit = done.filter((d) => d.on).length;
-  return { on: lit, off: done.length - lit, name: mode?.name, left: mode ? null : list.find((m) => m.id === saved.mode.id)?.name, closed, spared, tabs };
+  return { on: lit, off: done.length - lit, name: mode?.name, left: mode ? null : former, closed, spared, tabs };
 }
 
 // Schedules: a single alarm, set for the next change.
-async function armClock({ modes, mode }) {
-  const at = nextChange(listModes(modes), mode, Date.now());
+async function armClock({ modes, mode, hours }) {
+  const at = nextChange(listModes(modes), mode, Date.now(), hours);
   if (Number.isFinite(at)) await chrome.alarms.create('modes', { when: at });
   else await chrome.alarms.clear('modes');
 }
 
+// Groups and extensions with hours: on when they start, off when they end. In between, you decide. A mode
+// keeps the upper hand until you leave it, and an open site until the end of its visit.
+async function runHours(now) {
+  const saved = await rules();
+  const due = Object.entries(saved.hours).map(([key, hours]) => [key, stand(hours, now)]).filter(([key, { mark: m }]) => saved.slots[key] !== m);
+  if (!due.length || !saved.groups) return;
+  await update('slots', (s) => { due.forEach(([key, { mark: m }]) => { s[key] = m; }); return s; });
+  const exts = await listExtensions();
+  let want = timed(due, saved);
+  const mode = saved.mode && listModes(saved.modes).find((m) => m.id === saved.mode.id);
+  if (mode) {
+    const over = (lists) => asLists(new Map([...asMap(lists), ...want]));
+    const usual = over(saved.mode.before);
+    const goal = goals(mode, { ...saved, exts, normal: usual, locked: lockedIn(saved.locked) });
+    want = new Map([...want].map(([id, on]) => [id, goal.has(id) ? goal.get(id) : on]));
+    await chrome.storage.local.set({ mode: { ...saved.mode, before: usual, want: over(saved.mode.want) } });
+  }
+  const { on, off, held } = moves(want, { exts, held: saved.held, sites: wishes(Object.keys(saved.present), saved) });
+  await chrome.storage.local.set({ held });
+  if (on.length || off.length) await apply([{ on: false, ids: off }, { on: true, ids: on }], { groups: saved.groups, minuteries: saved.minuteries, by: 'hours' });
+}
+
 export async function runClock() {
   const now = Date.now() + 1000;
+  await runHours(now);
   const { mode, modes, slots } = await load();
   if (mode?.until && mode.until <= now) await enterMode(null);
   for (const { id, hours } of listModes(modes)) {
@@ -71,6 +95,20 @@ export async function nextMode() {
   const { modes, mode, groups } = await load();
   const ids = listModes(modes).filter((m) => useful(m, groups || [])).map((m) => m.id);
   return enterMode(ids[ids.indexOf(mode?.id) + 1] || null);
+}
+
+// Shortcuts: the first modes of the list, one by one. Pressed again, the usual state.
+export async function nthMode(n) {
+  const { modes, mode, groups } = await load();
+  const wanted = listModes(modes).filter((m) => useful(m, groups || []))[n - 1];
+  return wanted ? enterMode(mode?.id === wanted.id ? null : wanted.id) : {};
+}
+
+// The mode to start Chrome in, unless a scheduled one is still running.
+export async function bootMode() {
+  const { modes, mode } = await load();
+  const wanted = listModes(modes).find((m) => m.boot);
+  if (wanted && mode?.id !== wanted.id && !(mode?.until > Date.now())) await enterMode(wanted.id);
 }
 
 // The name of the mode, for a moment, on the icon.

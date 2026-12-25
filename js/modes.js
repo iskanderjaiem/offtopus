@@ -110,10 +110,28 @@ export function slot({ days, from, to }, now) {
   return null;
 }
 
-// The next time a schedule starts, or the current mode ends.
-export function nextChange(modes, mode, now) {
+// The next time a schedule starts, the current mode ends, or a group or an extension changes.
+export function nextChange(modes, mode, now, hours = {}) {
   const starts = modes.filter((m) => m.hours).map((m) => { const s = slot(m.hours, now); return s.start > now ? s.start : slot(m.hours, s.end).start; });
-  return Math.min(...starts, mode?.until > now ? mode.until : Infinity);
+  return Math.min(...starts, ...Object.values(hours).map((h) => stand(h, now).until), mode?.until > now ? mode.until : Infinity);
+}
+
+// The hours of a group or an extension: on during the slot, off until the next one. mark: the same as long
+// as nothing has to change.
+export function stand(hours, now) {
+  const { start, end } = slot(hours, now);
+  return start <= now ? { on: true, until: end, mark: start } : { on: false, until: start, mark: -start };
+}
+
+// What the hours that just changed ask for: { id: on or not }. An extension with its own hours does not
+// follow those of its group, and a protected one is not turned off with its group.
+export function timed(due, { hours, groups, locked }) {
+  const want = new Map();
+  for (const [key, { on }] of due.filter(([k]) => k[0] === 'g')) {
+    for (const id of groups.find((g) => g.id === key.slice(2))?.items || []) if (!hours[`e:${id}`] && (on || !locked?.[id])) want.set(id, on);
+  }
+  for (const [key, { on }] of due.filter(([k]) => k[0] === 'e')) want.set(key.slice(2), on);
+  return want;
 }
 
 // An icon based on the name you give it.

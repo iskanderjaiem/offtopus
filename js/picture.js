@@ -38,7 +38,7 @@ export async function drawPicture(exts, { total, slower }) {
     c.roundRect(x, y, w, h, 14);
     c.fill();
     if (w < 64 || h < 38) continue;
-    const color = ms > 105 ? '#2a0d10' : '#fff';
+    const color = ms > 105 ? '#0d0304' : '#fff';
     const size = w > 200 && h > 130 ? 25 : w > 110 ? 20 : 16;
     const lines = [[name, 600], ...(h > 62 ? [[L.weight(mb), 400]] : []), ...(h > 92 && ms >= NOTICEABLE ? [[`+${L.seconds(ms)}`, 400]] : [])]
       .filter(([text], i) => !i || fits(text, size, w - 26));

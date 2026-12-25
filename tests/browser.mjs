@@ -63,6 +63,7 @@ const flags = [
   '--no-first-run',
   '--no-default-browser-check',
   '--disable-component-update',
+  '--disable-default-apps',
 ];
 if (process.env.CI) flags.push('--no-sandbox');
 const chrome = spawn(path, [...flags, `--user-data-dir=${join(temp, 'profile')}`, 'about:blank'], {
@@ -115,7 +116,7 @@ chrome.on('exit', () => {
   }
   rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 });
-const limit = setTimeout(() => stop('no answer after a minute'), 60000);
+const limit = setTimeout(() => stop('no answer after two minutes'), 120000);
 
 async function openPage(url) {
   const { targetId } = await send('Target.createTarget', { url });
@@ -140,7 +141,21 @@ async function openPage(url) {
     }
     return false;
   };
-  return { run, until, click: (selector) => run(`document.querySelector(${JSON.stringify(selector)}).click()`) };
+  // A key held down: Chrome repeats it.
+  const hold = async (key, code, times) => {
+    const event = { key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code };
+    const text = key === 'Enter' ? '\r' : '';
+    for (let i = 0; i < times; i++) {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', text, autoRepeat: i > 0, ...event }, sessionId);
+      await wait(60);
+    }
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event }, sessionId);
+  };
+  const height = (px) =>
+    send('Emulation.setDeviceMetricsOverride', { width: 400, height: px, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
+  const click = (selector) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  return { run, until, hold, height, click };
 }
 
 const enabled = (ids) => `(await Promise.all(${JSON.stringify(ids)}.map((id) => chrome.management.get(id)))).map((e) => e.enabled).join()`;
@@ -168,23 +183,100 @@ async function test() {
     await page.click(adblock);
     ok(await page.until(`${enabled(ads)} === 'true,true'`), `${name}: the same switch turns it back on`);
 
+    // Holding Enter down is still one press
+    await page.run(
+      `(() => { window.flips = 0; const count = ({ id }) => { window.flips += id === '${ads[0]}'; }; chrome.management.onDisabled.addListener(count); chrome.management.onEnabled.addListener(count); document.querySelector('${adblock}').focus(); })()`,
+    );
+    await page.hold('Enter', 13, 9);
+    await wait(400);
+    ok((await page.run('window.flips')) === 1, `${name}: holding Enter down flips a switch once`);
+    await page.click(adblock);
+    await page.until(`${enabled(ads)} === 'true,true'`);
+
     // Everything goes off, except what is protected
     await page.click('footer button');
     ok(await page.until(`${enabled(ids)} === 'false,false,false,true'`), `${name}: a protected extension stays on`);
     await page.click('footer button');
     ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: everything comes back on`);
 
-    // Settings, in both languages
+    // Off again, one turned on by hand, off once more: none is forgotten
+    const all = (label) => page.until(`document.querySelector('footer button').textContent === '${label}'`);
+    await all('Turn all off');
+    await wait(300);
+    await page.click('footer button');
+    await all('Turn all back on');
+    await page.run(`chrome.management.setEnabled('${ids[2]}', true)`);
+    await all('Turn all off');
+    await wait(300);
+    await page.click('footer button');
+    await all('Turn all back on');
+    await page.click('footer button');
+    ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: turned off twice, everything still comes back`);
+    await all('Turn all off');
+
+    // The history: what changed, and the way back
+    await page.click(adblock);
+    await page.until(`${enabled(ads)} === 'false,false'`);
+    await page.run(`import('./js/state.js').then((s) => s.openHistory())`);
+    ok(await page.until(`document.querySelectorAll('.past .row').length > 3`), `${name}: the history lists every change`);
+    ok(await page.run(`document.querySelector('.past .name').textContent.startsWith('Turned off Ad blockers')`), `${name}: with the name of the group`);
+    await page.click('.past .row button');
+    ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: one press goes back to before a change`);
+    await page.click('footer button');
+
+    // A favorite is one press away
+    ok(await page.run(`!document.querySelector('.stars')`), `${name}: no favorite, nothing more on the screen`);
+    await page.run(`import('./js/state.js').then((s) => s.star('${ids[2]}'))`);
+    await page.until(`document.querySelector('.star')`);
+    await page.click('.star');
+    ok(await page.until(`${enabled(ids)} === 'true,true,false,true'`), `${name}: a favorite goes off in one press`);
+    await page.click('.star');
+    await page.until(`${enabled(ids)} === 'true,true,true,true'`);
+    await page.run(`import('./js/state.js').then((s) => s.star('${ids[2]}'))`);
+
+    // Set hours: outside of them, the group goes off right away
+    const later = `(() => { const now = new Date(); const from = (now.getHours() * 60 + now.getMinutes() + 120) % 1440; return { days: 'all', from, to: (from + 60) % 1440 }; })()`;
+    await page.run(`import('./js/state.js').then((s) => s.setHoursOf('g:cashback', ${later}))`);
+    ok(await page.until(`${enabled(ids)} === 'true,true,false,true'`), `${name}: outside its hours, a group is off`);
+    await page.run(`import('./js/state.js').then((s) => s.setHoursOf('g:cashback', null))`);
+    await page.click('.group[data-id="cashback"] .head .switch');
+    ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: without hours, it does as you say`);
+
+    // Questions, and a pasted list
+    const type = (text) =>
+      page.run(
+        `(() => { const field = document.getElementById('q'); field.value = ${JSON.stringify(text)}; field.dispatchEvent(new InputEvent('input', { bubbles: true })); })()`,
+      );
+    await type('what is on?');
+    // Google Chrome can bring an extension of its own: how many are on is asked, not assumed.
+    const on = await page.run(`(await chrome.management.getAll()).filter((e) => e.type === 'extension' && e.enabled && e.id !== chrome.runtime.id).length`);
+    ok(on >= ids.length, `${name}: the made-up extensions are on`);
+    ok(await page.until(`document.querySelector('.preview')?.textContent === '${on} extensions on'`), `${name}: a question gets a list`);
+    await page.run(`import('./js/state.js').then((s) => s.rename(${JSON.stringify(ids[0])}, '高速翻訳'))`);
+    await type('翻訳');
+    ok(await page.until(`document.querySelector('.results .row .name')?.textContent.includes('高速翻訳')`), `${name}: a name in any alphabet can be found`);
+    await page.run(`import('./js/state.js').then((s) => s.rename(${JSON.stringify(ids[0])}, ''))`);
+    await type('');
+    await page.run(
+      `(() => { const data = new DataTransfer(); data.setData('text', 'Bird Song https://chromewebstore.google.com/detail/bird-song/abcdefghijklmnopabcdefghijklmnop'); document.getElementById('q').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`,
+    );
+    ok(await page.until(`document.querySelector('.shared .name')?.textContent === 'Bird Song'`), `${name}: a pasted list shows what is missing`);
+    await page.click('.shared .quiet');
+
+    // Settings, in every language
     await page.click(GEAR);
     ok(await page.until(`document.querySelector('.settings')`), `${name}: the settings open`);
     ok(
       await page.run(`document.querySelector('.about h2').textContent === 'Offtopus ${version}'`),
       `${name}: the settings show the version`,
     );
-    for (const [lang, title] of Object.entries({ fr: 'Réglages', en: 'Settings' })) {
-      await page.run(
-        `(() => { const list = document.querySelector('.settings select[aria-label="Language"], .settings select[aria-label="Langue"]'); list.value = '${lang}'; list.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+    const choose = (lang) =>
+      page.run(
+        `(() => { const list = document.querySelector('.settings select option[value="fr"]').parentNode; list.value = '${lang}'; list.dispatchEvent(new Event('change', { bubbles: true })); })()`,
       );
+    const titles = { de: 'Einstellungen', es: 'Ajustes', fr: 'Réglages', it: 'Impostazioni', pt: 'Configurações', en: 'Settings' };
+    for (const [lang, title] of Object.entries(titles)) {
+      await choose(lang);
       ok(
         await page.until(
           `document.querySelector('.settings h1').textContent === '${title}' && document.documentElement.lang === '${lang}'`,
@@ -192,6 +284,18 @@ async function test() {
         `${name}: the interface switches to ${lang}`,
       );
     }
+
+    // Nothing can be written any more: say it, and show what is really saved
+    await page.run(
+      `(() => { window.save = chrome.storage.local.set; chrome.storage.local.set = () => Promise.reject(new Error('no room, says the test')); })()`,
+    );
+    await choose('fr');
+    ok(
+      await page.until(`document.querySelector('.toast') && document.documentElement.lang === 'en'`),
+      `${name}: a change that cannot be saved is not silent`,
+    );
+    await page.run(`(() => { chrome.storage.local.set = window.save; })()`);
+    errors.splice(0, errors.length, ...errors.filter((e) => !e.includes('says the test')));
 
     // The links, without leaving the page
     await page.run(
@@ -203,11 +307,44 @@ async function test() {
       `${name}: the links lead to the project`,
     );
 
+    // With an input method (Japanese, Chinese, Korean), Enter picks a word: the name is not finished
+    const show = (patch) => page.run(`import('./js/state.js').then((s) => s.set(${JSON.stringify(patch)}))`);
+    const naming = `document.activeElement.className === 'rename'`;
+    await show({ view: 'home', renaming: 'adblock' });
+    await page.until(naming);
+    await page.run(
+      `(() => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })); })()`,
+    );
+    await wait(100);
+    ok(await page.run(naming), `${name}: a name typed with an input method is not cut short`);
+    await page.run(`(() => { document.activeElement.value = 'Quiet'; })()`);
+    await show({});
+    await wait(100);
+    ok(await page.run(`document.activeElement.value === 'Quiet'`), `${name}: a redraw does not erase the name being typed`);
+    await page.hold('Escape', 27, 1);
+
+    // Chrome zoomed in: the popup is shorter, and the bottom bar stays in sight
+    for (const px of name === 'popup' ? [600, 480, 400, 300] : []) {
+      await page.height(px);
+      const bottom = `Math.round(document.querySelector('footer').getBoundingClientRect().bottom)`;
+      ok(
+        await page.until(`innerHeight === ${px} && ${bottom} === ${px} && document.documentElement.scrollHeight === ${px}`),
+        `popup: everything fits in ${px} pixels`,
+      );
+    }
+    await show({ view: 'settings' });
+    await page.until(`document.querySelector('.settings')`);
+
     // The clear-out: nothing changes before the last answer, and everything can be put back
     await page.run(`[...document.querySelectorAll('.settings button')].find((b) => b.textContent === 'Declutter').click()`);
     ok(await page.until(`document.querySelectorAll('.answers > button').length === 3`), `${name}: the clear-out asks a question`);
     ok(await page.run(`${enabled(ids)} === 'true,true,true,true'`), `${name}: nothing changes before an answer`);
-    await page.click('.answers > button:nth-of-type(3)');
+    // Coin Jar is not needed any more. Whatever else Chrome brought is kept.
+    const asked = `document.querySelector('.answers')?.parentNode.querySelector('h1')?.textContent`;
+    for (let title = await page.run(asked); title; title = await page.run(asked)) {
+      await page.click(`.answers > button:nth-of-type(${title.includes('Coin Jar') ? 3 : 1})`);
+      await page.until(`(${asked}) !== ${JSON.stringify(title)}`);
+    }
     ok(await page.until(`document.querySelector('.ending') && ${enabled(ids)} === 'true,true,false,true'`), `${name}: only what you do not need goes off`);
     await page.click('.ending .pale');
     ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: one button puts everything back`);

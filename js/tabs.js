@@ -5,6 +5,7 @@
 // Chrome never tells the address of these tabs, only a number that reopens each of them.
 
 import { keepsTabs } from './classify.js';
+import { turn } from './power.js';
 import { update } from './store.js';
 
 const MOST = 25; // Chrome only remembers the last tabs it closed
@@ -27,7 +28,7 @@ const note = (change) => update('shut', change, chrome.storage.session, {});
 // paused: only for a moment, during a weighing or a hunt.
 export async function shut(id, paused = false) {
   const before = new Set(await closedLately());
-  await chrome.management.setEnabled(id, false);
+  await turn(id, false);
   const tabs = (await closedLately()).filter((tab) => !before.has(tab));
   if (tabs.length) await note((all) => { all[id] = { tabs: [...tabs, ...(paused && all[id]?.tabs || [])], at: Date.now(), paused }; return all; });
   return tabs.length;

@@ -1,66 +1,6 @@
-import { classify, CATEGORIES } from '../js/classify.js';
-import { L } from '../js/lang.js';
-import { buildCatalog, parse, plan } from '../js/commands.js';
-const names = [
-  ['wid', 'Widilo', 'cashback'],
-  ['igr', 'iGraal - Cashback & promo codes', 'cashback'],
-  ['hon', 'PayPal Honey: Automatic Coupons & Cash Back', 'cashback', false],
-  ['ubo', 'uBlock Origin', 'x'],
-  ['ubl', 'uBlock Origin Lite', 'x', false],
-  ['abk', 'AdBlock — block ads across the web', 'x'],
-  ['nrd', 'NordVPN - VPN Proxy for Privacy and Security', 'x'],
-  ['urb', 'Urban VPN Proxy', 'x', false],
-  ['mmk', 'MetaMask', 'ethereum wallet'],
-  ['phm', 'Phantom', 'crypto wallet nft'],
-  ['btw', 'Bitwarden Password Manager', 'x'],
-  ['gdc', 'Google Docs Offline', 'documents'],
-  ['gtr', 'Google Translate', 'x'],
-  ['rdt', 'React Developer Tools', 'x'],
-  ['cgp', 'ChatGPT search', 'x'],
-  ['clo', 'Claude', 'x'],
-  ['ytb', 'Return YouTube Dislike', 'x'],
-  ['drk', 'Dark Reader', 'x'],
-];
-const exts = names.map(([id, name, description, on = true]) => ({ id, name, description, enabled: on, mayDisable: true }));
-const groups = CATEGORIES.map((c) => ({
-  id: c.id,
-  name: L.groups[c.id],
-  items: exts.filter((e) => classify(e) === c.id).map((e) => e.id),
-}));
-const modes = [
-  { id: 'work', name: 'Work' },
-  { id: 'shopping', name: 'Shopping' },
-  { id: 'eco', name: 'Eco' },
-  { id: 'm1', name: 'Live demo' },
-];
-const cat = buildCatalog(groups, exts, modes);
-const ctx = { exts, groups, locked: new Set(['btw']), memory: {} };
-const ALL = 'abk,cgp,clo,drk,gdc,gtr,igr,mmk,nrd,phm,rdt,ubo,wid,ytb';
-const run = (t, site = 'nytimes.com') => {
-  const c = parse(t, cat, site);
-  if (!c) return 'search';
-  if (c.undo) return 'undo';
-  if (c.hunt) return 'hunt';
-  if (c.weigh) return 'weigh';
-  if (c.mode)
-    return `mode ${c.mode.act} ${c.mode.id || c.mode.name || (c.mode.unknown !== undefined ? '?' + c.mode.unknown : '')}${c.mode.minutes ? ' ' + c.mode.minutes : ''}`.trim();
-  if (!c.clauses.length) return 'incomplete';
-  return (
-    plan(c, ctx)
-      .map((s, i) => {
-        const k = c.clauses[i];
-        const where = k.place ? `@${k.place}${k.only ? ' only' : k.lasting ? ' always' : ''}` : '';
-        const who = k.place
-          ? k.all
-            ? 'all' + (k.except.length ? ' but ' + k.except.map((x) => x.label) : '')
-            : k.targets.map((x) => x.label.split(/ [-—]|:/)[0]).join('+')
-          : [...s.ids].sort().join(',');
-        return `${s.on ? '+' : '-'}${who}${where}${s.minutes ? ' ' + s.minutes + 'min' : ''}${s.delay ? ' in ' + s.delay + 'min' : ''}`;
-      })
-      .join(' ; ') + (c.unknown.length ? ' ?' + c.unknown.join('|') : '')
-  );
-};
-const T = [
+import { ALL, but, check } from './orders.mjs';
+
+check([
   ['Turn off all crypto extensions', '-mmk,phm'],
   ['turn off ad blockers', '-abk,ubo'],
   ['Turn off the ad blocker', '-abk,ubo'],
@@ -97,14 +37,14 @@ const T = [
   ['turn on honey for 2 days', '+hon 2880min'],
   ['ad blockers off for 10 minutes', '-abk,ubo 10min'],
   ['turn off the ad blocker for a quarter of an hour', '-abk,ubo 15min'],
-  ['Turn off everything', '-' + ALL],
-  ['turn everything off', '-' + ALL],
-  ['disable all', '-' + ALL],
-  ['turn off all extensions', '-' + ALL],
-  ['disable everything except the ad blockers and VPN', '-cgp,clo,drk,gdc,gtr,igr,mmk,phm,rdt,wid,ytb'],
-  ['turn off everything but Claude', '-abk,cgp,drk,gdc,gtr,igr,mmk,nrd,phm,rdt,ubo,wid,ytb'],
-  ['keep only the ad blockers', '-cgp,clo,drk,gdc,gtr,igr,mmk,nrd,phm,rdt,wid,ytb'],
-  ['only keep Claude and ad blockers', '-cgp,drk,gdc,gtr,igr,mmk,nrd,phm,rdt,wid,ytb'],
+  ['Turn off everything', `-${ALL}`],
+  ['turn everything off', `-${ALL}`],
+  ['disable all', `-${ALL}`],
+  ['turn off all extensions', `-${ALL}`],
+  ['disable everything except the ad blockers and VPN', `-${but('abk', 'ubo', 'nrd')}`],
+  ['turn off everything but Claude', `-${but('clo')}`],
+  ['keep only the ad blockers', `-${but('abk', 'ubo')}`],
+  ['only keep Claude and ad blockers', `-${but('clo', 'abk', 'ubo')}`],
   ['turn off bitwarden', '-btw'],
   ['turn off passwords', '-'],
   ['undo', 'undo'],
@@ -129,27 +69,27 @@ const T = [
   ['disable dark reader', '-drk'],
   ['turn off youtube', '-ytb'],
   // places
-  ['always use the ad blocker on this site', '+Ad blockers@nytimes.com always'],
-  ['Always use translation on this site', '+Translation@nytimes.com always'],
-  ['always turn on the ad blocker here', '+Ad blockers@nytimes.com always'],
-  ['never use the ad blocker on this site', '-Ad blockers@nytimes.com always'],
-  ['never turn off the ad blocker here', '+Ad blockers@nytimes.com always'],
-  ['always keep the ad blocker on for this site', '+Ad blockers@nytimes.com always'],
-  ['no ad blocker on this site', '-Ad blockers@nytimes.com'],
-  ['never any ad blockers here', '-Ad blockers@nytimes.com always'],
-  ['turn off the ad blocker on this site', '-Ad blockers@nytimes.com'],
-  ['turn the ad blocker off on this page', '-Ad blockers@nytimes.com'],
-  ["don't use cashback here", '-Cashback@nytimes.com'],
-  ['stop using the ad blocker on this site', '-Ad blockers@nytimes.com'],
-  ['only use translation on this site', '+Translation@nytimes.com only'],
-  ['turn on translation only here', '+Translation@nytimes.com only'],
-  ['always ad blockers on lemonde.fr', '+Ad blockers@lemonde.fr always'],
-  ['turn off ad blockers on bbc.co.uk', '-Ad blockers@bbc.co.uk always'],
+  ['always use the ad blocker on this site', '+adblock@nytimes.com always'],
+  ['Always use translation on this site', '+writing@nytimes.com always'],
+  ['always turn on the ad blocker here', '+adblock@nytimes.com always'],
+  ['never use the ad blocker on this site', '-adblock@nytimes.com always'],
+  ['never turn off the ad blocker here', '+adblock@nytimes.com always'],
+  ['always keep the ad blocker on for this site', '+adblock@nytimes.com always'],
+  ['no ad blocker on this site', '-adblock@nytimes.com'],
+  ['never any ad blockers here', '-adblock@nytimes.com always'],
+  ['turn off the ad blocker on this site', '-adblock@nytimes.com'],
+  ['turn the ad blocker off on this page', '-adblock@nytimes.com'],
+  ["don't use cashback here", '-cashback@nytimes.com'],
+  ['stop using the ad blocker on this site', '-adblock@nytimes.com'],
+  ['only use translation on this site', '+writing@nytimes.com only'],
+  ['turn on translation only here', '+writing@nytimes.com only'],
+  ['always ad blockers on lemonde.fr', '+adblock@lemonde.fr always'],
+  ['turn off ad blockers on bbc.co.uk', '-adblock@bbc.co.uk always'],
   ['turn off everything on this site', '-all@nytimes.com'],
-  ['always turn off everything except passwords on this site', '-all but Passwords@nytimes.com always'],
-  ['always use the ad blocker on youtube', '+Ad blockers@?youtube always'],
-  ['ad blocker off here', '-Ad blockers@nytimes.com'],
-  ['turn off ad blockers on nytimes', '-Ad blockers@nytimes.com'],
+  ['always turn off everything except passwords on this site', '-all but security@nytimes.com always'],
+  ['always use the ad blocker on youtube', '+adblock@?youtube always'],
+  ['ad blocker off here', '-adblock@nytimes.com'],
+  ['turn off ad blockers on nytimes', '-adblock@nytimes.com'],
   // modes
   ['work mode', 'mode enter work'],
   ['Switch to work mode', 'mode enter work'],
@@ -179,14 +119,23 @@ const T = [
   ["what's eating my memory", 'weigh'],
   ['which extension slows down my pages', 'weigh'],
   ['who is using my memory', 'weigh'],
-];
-let failed = 0;
-for (const [t, want] of T) {
-  const got = run(t);
-  if (got !== want) {
-    failed++;
-    console.log(`“${t}”\n   expected ${want}\n   got      ${got}`);
-  }
-}
-console.log(`${T.length - failed} of ${T.length} correct`);
-if (failed) process.exitCode = 1;
+  // questions, answered with a list
+  ['what’s off?', 'ask off'],
+  ['which extensions are off', 'ask off'],
+  ['show me what is disabled', 'ask off'],
+  ['what’s on?', 'ask on'],
+  ['which ones are running', 'ask on'],
+  ['what works on this page?', 'ask here'],
+  ['which extensions work here', 'ask here'],
+  ['who is at work on this site', 'ask here'],
+  ['who can read every page?', 'ask reads'],
+  ['which extensions can see everything', 'ask reads'],
+  ['what’s new?', 'ask fresh'],
+  ['which ones were updated recently', 'ask fresh'],
+  ['history', 'ask history'],
+  ['show the history', 'ask history'],
+  ['what happened?', 'ask history'],
+  ['turn off everything on this page', '-all@nytimes.com'],
+  // one part of a site
+  ['always use translation on github.com/offtopus', '+writing@github.com/offtopus always'],
+]);

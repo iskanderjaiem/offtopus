@@ -5,15 +5,18 @@ import { buildCatalog, parse, plan } from './commands.js';
 import { insights } from './insights.js';
 import { armTimers, markNews } from './actions.js';
 import { freeMemory, wait } from './measure.js';
-import { hostOf, isOn } from './cart.js';
+import { covers, hostOf } from './cart.js';
 import { resume, worthAsking } from './declutter.js';
 import { ENOUGH, forget, learn, recent } from './habits.js';
+import { dropNames, readPast } from './history.js';
+import { worksOn } from './hunt.js';
 import { L } from './lang.js';
+import { readList } from './list.js';
 import { READY, changed, glyphFor, listModes, stateOf, useful } from './modes.js';
 import { everywhere, waiting } from './rights.js';
 import { SORTING, arrange, backUp, bare, catchUp, expand, firstLocks, listExtensions, load, lockSleepers, lockedIn, placesOf, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
 import { tabsOfOthers } from './tabs.js';
-import { report, ruled, whoIn } from './words.js';
+import { report, ruled, when, whoIn } from './words.js';
 
 const DAY = 86400000;
 
@@ -21,9 +24,10 @@ export const IS_POPUP = (chrome.extension.getViews?.({ type: 'popup' }) || []).i
 
 export const S = {
   exts: [], byId: new Map(), groups: [], locked: new Set(), costs: {}, page: null, changes: {}, minuteries: {}, timers: {},
-  memory: {}, sites: {}, held: {}, shops: {}, dismissed: {}, settings: {}, since: 0, modes: null, mode: null, nicks: {}, fresh: {}, alerts: {}, habits: {}, wins: 0, newcomers: {}, invited: 0, tips: 0,
+  memory: {}, sites: {}, held: {}, shops: {}, dismissed: {}, settings: {}, since: 0, modes: null, mode: null, nicks: {}, fresh: {}, alerts: {}, habits: {}, wins: 0, newcomers: {}, invited: 0, tips: 0, hours: {}, stars: [], why: {}, names: {}, notes: {}, copies: [],
   view: 'home', query: '', open: null, voice: null, toast: null, menu: null, drag: null, renaming: null,
-  weighing: null, hunt: null, cart: null, clear: null, halfway: null, tab: null, lost: 0, advice: null, ready: false,
+  weighing: null, hunt: null, cart: null, clear: null, halfway: null, tab: null, lost: 0, advice: null, ready: false, unread: false, unsynced: false,
+  past: null, list: null, sight: null,
 };
 
 let paint = () => {};
@@ -40,7 +44,12 @@ export const groupOf = (id) => S.groups.find((g) => g.items.includes(id));
 export const allModes = () => listModes(S.modes);
 export const modesHere = () => allModes().filter((m) => useful(m, S.groups));
 export const catalog = () => buildCatalog(S.groups, S.exts, allModes());
-const tell = (type, message = {}) => chrome.runtime.sendMessage({ type, ...message });
+// Asks the service worker, which owns every change. It answers with an error when Chrome refused.
+export async function tell(type, message = {}) {
+  const answer = await chrome.runtime.sendMessage({ type, ...message });
+  if (answer?.error) throw new Error(answer.error);
+  return answer;
+}
 
 export async function refresh() {
   let [saved, exts, { hunt }] = await Promise.all([load(), listExtensions(), chrome.storage.session.get({ hunt: null })]);
@@ -51,7 +60,8 @@ export async function refresh() {
   // The service worker can protect an extension at the same moment: they take turns.
   const locked = !saved.locked ? await update('locked', (l) => l || firstLocks(groups, exts)) : late ? await lockSleepers(exts) : saved.locked;
   if (late || JSON.stringify(groups) !== JSON.stringify(saved.groups)) {
-    await chrome.storage.local.set({ groups, sorting: SORTING, ...(late ? { homes: placesOf(groups, saved.homes) } : {}) });
+    // No room to write it down: it will be sorted the same way next time.
+    await chrome.storage.local.set({ groups, sorting: SORTING, ...(late ? { homes: placesOf(groups, saved.homes) } : {}) }).catch(() => {});
     if (!saved.groups) tell('modes'); // the icon's menu was waiting for them
   }
   // Paused for a weighing or a question, an extension still shows as on. Not the culprit.
@@ -170,6 +180,7 @@ export const forgetHabits = () => { chrome.storage.local.set({ habits: {} }); se
 // The request shows in Chrome's own window. Refusing it leaves everything as it is.
 export async function agree(id) {
   try { await chrome.management.setEnabled(id, true); } catch { return; }
+  await tell('apply', { steps: [{ on: true, ids: [id] }] });
   await refresh();
   if (onSite()) offerReload();
 }
@@ -191,7 +202,7 @@ async function countRelief(before, text, more, actions) {
 async function missed(steps) {
   const cut = steps.filter((s) => !s.on && !s.delay).flatMap((s) => s.ids);
   const { present } = await chrome.storage.session.get({ present: {} });
-  const sites = Object.keys(present).filter((s) => !isOn(siteHere() || '', s) && wishes([s], S).on.some((id) => cut.includes(id)));
+  const sites = Object.keys(present).filter((s) => !covers(S.tab?.url || '', s) && wishes([s], S).on.some((id) => cut.includes(id)));
   return sites.length ? L.site.needed(sites) : '';
 }
 
@@ -200,10 +211,26 @@ export async function undoLast() {
   if (gesture && Date.now() - gesture.at < 60000) await update('habits', () => gesture.before);
   gesture = null;
   if (S.advice?.late) set({ advice: null });
-  const { back } = await tell('undo');
+  const { back, at } = await tell('undo');
   await refresh();
   tell('modes');
-  toast(back ? L.report.undone : L.report.nothing, back && onSite() ? [reloadPage()] : []);
+  toast(back ? L.report.undone : L.report.nothing, [...(back && onSite() ? [reloadPage()] : []), ...(at ? [{ label: L.redo, run: () => goBackTo(at) }] : [])]);
+}
+
+// The history
+
+export const openHistory = async () => { set({ view: 'history', query: '', menu: null, toast: null, past: await readPast() }); };
+export async function forgetPast() {
+  set({ past: [], why: {} });
+  await chrome.storage.local.set({ past: [], why: {} });
+  await dropNames(S.exts); // the names of extensions that are gone were only there for the history
+}
+// Puts everything back as it was before a line.
+export async function goBackTo(at) {
+  const { busy, done = [] } = await tell('back', { at });
+  if (busy) { toast(L.mode.busy); return; }
+  await refresh();
+  toast(done.length ? L.past.back(when(at)) : L.past.same, done.length ? [...(onSite() ? [reloadPage()] : []), { label: L.undo, run: undoLast }] : []);
 }
 
 const context = () => ({ exts: S.exts, groups: S.groups, locked: S.locked, memory: S.memory });
@@ -223,8 +250,30 @@ export const placeProblem = (cmd) => {
   if (!place) return null;
   return place === '?' ? L.bar.openFirst : L.bar.openSite(place.slice(1));
 };
+// Questions: the answer is a list of extensions.
+const ANSWERS = {
+  on: (e) => e.enabled,
+  off: (e) => !e.enabled,
+  reads: (e) => readsAll(e),
+  fresh: (e) => S.fresh[e.id] > Date.now() - 7 * DAY,
+  here: (e) => e.enabled && worksOn(S.sight?.warnings.get(e.id) || [], siteHere(), S.sight?.everywhere),
+};
+export const answerTo = (kind) => S.exts.filter(ANSWERS[kind]).sort((a, b) => b.enabled - a.enabled || headOf(a.name).localeCompare(headOf(b.name), L.code));
+// What each of them can see, in Chrome's words. To recognise “every site” in any language, ask Chrome what
+// it says of an extension that wants them all.
+export async function lookAround() {
+  const every = { manifest_version: 3, name: 'x', version: '1', host_permissions: ['<all_urls>'] };
+  const [[everywhere], ...lists] = await Promise.all([
+    chrome.management.getPermissionWarningsByManifest(JSON.stringify(every)).catch(() => []),
+    ...S.exts.map((e) => chrome.management.getPermissionWarningsById(e.id).catch(() => [])),
+  ]);
+  set({ sight: { everywhere, warnings: new Map(S.exts.map((e, i) => [e.id, lists[i]])) } });
+}
+export const readsAll = (e) => everywhere(e) || Boolean(S.sight?.warnings.get(e?.id)?.includes(S.sight.everywhere));
+
 export async function execute(cmd) {
   if (cmd.undo) return undoLast();
+  if (cmd.ask === 'history') return openHistory();
   if (cmd.hunt) return askHunt();
   if (cmd.weigh) return startWeighing();
   if (cmd.mode) return cmd.mode.act === 'save' ? addMode(cmd.mode.name) : switchMode(cmd.mode.act === 'enter' ? cmd.mode.id : null, cmd.mode.minutes);
@@ -273,18 +322,25 @@ export async function startWeighing(ids = weighable().map((e) => e.id)) {
   const tabId = onSite() ? S.tab.id : null;
   const host = tabId ? new URL(S.tab.url).hostname.replace(/^www\./, '') : null;
   set({ weighing: { percent: 0, now: [] }, menu: null, toast: null });
-  await chrome.runtime.sendMessage({ type: 'weigh', ids, tabId, host });
+  await tell('weigh', { ids, tabId, host });
 }
-export const stopWeighing = () => chrome.runtime.sendMessage({ type: 'stop' });
+export const stopWeighing = () => tell('stop');
 
 // Groups
 
 export async function saveGroups(groups) {
   set({ groups });
   await chrome.storage.local.set({ groups, homes: placesOf(groups, S.homes) });
-  if (Object.keys(S.sites).length) chrome.runtime.sendMessage({ type: 'sites' });
+  if (Object.keys(S.sites).length) tell('sites');
   await backUp();
 }
+// One place earlier: for the keyboard, or for those who would rather not drag.
+function sooner(list, id, shown) {
+  const at = list.findIndex((x) => x.id === id);
+  const to = list.slice(0, at).findLastIndex(shown);
+  return to < 0 ? list : [...list.slice(0, to), list[at], ...list.slice(to, at), ...list.slice(at + 1)];
+}
+export const groupSooner = (id) => saveGroups(sooner(S.groups, id, (g) => g.items.length || g.mine));
 export const editGroup = (id, patch) => saveGroups(S.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)));
 
 export function addGroup(items = []) {
@@ -325,6 +381,12 @@ export async function rename(id, name) {
 export async function protect(id) {
   const locked = await update('locked', (l) => { const next = l || {}; next[id] = !next[id]; return next; });
   set({ locked: new Set(lockedIn(locked)) });
+  await backUp();
+}
+
+// The ones to keep at hand
+export async function star(id) {
+  set({ stars: await update('stars', (list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])) });
   await backUp();
 }
 
@@ -372,6 +434,10 @@ export async function renameMode(m, name) {
   if (m.name === L.mode.fresh) toast(L.mode.created(name));
 }
 export const setHours = (id, hours) => editMode(id, { hours });
+// A single mode can be the one Chrome starts in.
+export const setBoot = (id, boot) => saveModes(allModes().map((m) => ({ ...m, boot: m.id === id && boot ? true : undefined })));
+export const orderModes = (modes) => saveModes(modes);
+export const modeSooner = (id) => saveModes(sooner(allModes(), id, (m) => useful(m, S.groups)));
 
 // The current mode remembers what changed since you entered it.
 export async function keepChanges() {
@@ -403,6 +469,7 @@ export async function openClear() {
   const ids = worthAsking(S);
   if (S.advice?.kind === 'clear') set({ advice: null });
   if (!ids.length) { forgetAnswers(); toast(L.clear.nothing); return; }
+  if (!S.sight) await lookAround();
   set({ view: 'clear', clear: resume(ids, S.halfway || {}), query: '', menu: null, toast: null });
 }
 export function answerClear(choice) {
@@ -511,6 +578,15 @@ export async function setMinuterie(ids, minutes) {
   await backUp();
 }
 
+// Hours: key is 'g:group' or 'e:id'. The service worker applies them right away.
+export async function setHoursOf(key, hours) {
+  await update('slots', (all) => { delete all[key]; return all; });
+  set({ hours: await update('hours', (all) => { if (hours) all[key] = hours; else delete all[key]; return all; }) });
+  await tell('modes');
+  await refresh();
+  await backUp();
+}
+
 export async function dismiss(key, days = 180) {
   const dismissed = await update('dismissed', (d) => { d[key] = Date.now() + days * DAY; return d; });
   set({ dismissed, advice: null });
@@ -550,22 +626,24 @@ async function ask(permission, asking) {
 export const siteHere = () => (onSite() ? hostOf(S.tab.url) : null);
 export const canWatchSites = () => Boolean(chrome.webNavigation);
 // The rule of the open site for a group or an extension: 'on', 'off' or nothing.
-export function ruleHere(key) {
+export function ruleHere(key, place) {
   const here = canWatchSites() && siteHere();
-  const found = here && Object.entries(S.sites).filter(([site]) => isOn(here, site)).flatMap(([, keys]) => keys).find((k) => bare(k) === bare(key));
+  const found = here && Object.entries(S.sites).filter(([site]) => (place ? site === place : covers(S.tab.url, site))).flatMap(([, keys]) => keys).find((k) => bare(k) === bare(key));
   return found ? (found[0] === '-' ? 'off' : 'on') : null;
 }
+// The site, or the part of it, that this rule is about.
+export const placeOf = (key) => (siteHere() && Object.keys(S.sites).filter((s) => covers(S.tab.url, s) && S.sites[s].some((k) => bare(k) === key)).sort((a, b) => b.length - a.length)[0]) || siteHere();
 
 // rules: [{ site, keys, names, only, once, done }]
 export async function pin(rules, agreed = false) {
-  const asked = rules.map(({ only = false, once = false, ...r }) => ({ ...r, only, once, here: isOn(siteHere() || '', r.site) }));
+  const asked = rules.map(({ only = false, once = false, ...r }) => ({ ...r, only, once, here: covers(S.tab?.url || '', r.site) }));
   if (!canWatchSites()) {
     // The first time, explain Chrome's question before asking it.
     if (!agreed) { set({ voice: { state: 'permit', go: () => pin(rules, true) }, view: 'home', query: '' }); return; }
     if (!(await ask(PERMISSION.sites, { rules: asked }))) { toast(L.site.refused); return; }
   }
   const wasOn = expand(asked.flatMap((r) => r.keys).filter((k) => k[0] !== '-'), S.groups).some((id) => S.byId.get(id)?.enabled);
-  const results = await Promise.all(asked.map((r) => chrome.runtime.sendMessage({ type: 'pin', ...r })));
+  const results = await Promise.all(asked.map((r) => tell('pin', r)));
   await refresh();
   const actions = [];
   const [one] = asked;
@@ -576,13 +654,12 @@ export async function pin(rules, agreed = false) {
 }
 
 export async function unpin({ site, keys, names }) {
-  await chrome.runtime.sendMessage({ type: 'unpin', site, keys });
+  await tell('unpin', { site, keys });
   await refresh();
   await release();
   toast(L.site.dropped(names, site));
 }
-export function setRule(key, names, wanted, extra = {}) {
-  const site = Object.keys(S.sites).find((s) => isOn(siteHere(), s) && S.sites[s].some((k) => bare(k) === key)) || siteHere();
+export function setRule(key, names, wanted, { site = placeOf(key), ...extra } = {}) {
   return wanted ? pin([{ site, keys: [wanted === 'off' ? `-${key}` : key], names, ...extra }]) : unpin({ site, keys: [key], names });
 }
 
@@ -590,17 +667,42 @@ export function setRule(key, names, wanted, extra = {}) {
 
 export async function saveCopy() {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(await snapshot(), null, 1)], { type: 'application/json' }));
+  const exts = S.exts.filter((e) => e.installType === 'normal').map((e) => ({ id: e.id, name: headOf(e.real || e.name) }));
+  link.href = URL.createObjectURL(new Blob([JSON.stringify({ ...await snapshot(), exts }, null, 1)], { type: 'application/json' }));
   link.download = L.settings.copyFile;
   link.click();
   toast(L.settings.copySaved);
 }
 export async function openCopy(file) {
   let good = false;
-  try { good = await restore(JSON.parse(await file.text())); } catch { /* unreadable file */ }
+  let copy;
+  try { copy = JSON.parse(await file.text()); good = await restore(copy); } catch { /* unreadable file */ }
   if (good) { await refresh(); await saveGroups(S.groups); tell('modes'); }
+  // On a new computer: the ones that are still missing.
+  const exts = good && Array.isArray(copy.exts) ? copy.exts.filter((e) => /^[a-p]{32}$/.test(e?.id) && typeof e.name === 'string') : [];
+  if (exts.some((e) => !S.byId.has(e.id))) set({ view: 'home', query: '', list: exts.map(({ id, name }) => ({ id, name: name.slice(0, 75) })) });
   toast(good ? L.settings.copyBack : L.settings.copyBad);
 }
+
+// The setup of an earlier day, with a way back to today's.
+export async function openEarlier(at) {
+  const [now, copy] = [await snapshot(), JSON.parse(S.copies.find((c) => c.at === at).text)];
+  const put = async (c) => { await restore(c); await refresh(); await saveGroups(S.groups); tell('modes'); };
+  await put(copy);
+  toast(L.settings.copyBack, [takeBack(() => put(now))]);
+}
+
+// Saved as you type: closing the popup is enough.
+export const writeNote = async (id, text) => set({ notes: await update('notes', (all) => { if (text.trim()) all[id] = text.slice(0, 200); else delete all[id]; return all; }) });
+export const syncNotes = () => backUp();
+
+// A list of extensions someone sent you, pasted in the search field: which ones are missing here?
+export function openList(text) {
+  const list = readList(text);
+  if (list.length) set({ list, query: '', view: 'home', open: null, menu: null, toast: null });
+  return list.length > 0;
+}
+export const openStore = (id, quietly = false) => chrome.tabs.create({ url: `https://chromewebstore.google.com/detail/${id}`, active: !quietly });
 
 // The list, with everything needed to install it all again: for a colleague, another computer, a forum.
 export async function copyList() {
@@ -616,6 +718,7 @@ const open = (url) => chrome.tabs.create({ url });
 const PROJECT = 'https://github.com/iskanderjaiem/offtopus';
 export const openSource = () => open(PROJECT);
 export const openIssue = () => open(`${PROJECT}/issues/new?template=bug.md`);
+export const openChromeList = () => open('chrome://extensions');
 export const openDetails = (id) => open(`chrome://extensions/?id=${id}`);
 export const openOptions = (e) => open(e.optionsUrl);
 export const openShortcuts = () => open('chrome://extensions/shortcuts');

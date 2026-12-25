@@ -2,17 +2,20 @@
 // Wakes up for a click, a timer, a requested measurement or the address of a cart.
 
 import { QUIET, classify, headOf, keepsTabs } from './classify.js';
-import { CART_URL, hostOf, isOn, offer, shopOf, stageOf } from './cart.js';
+import { CART_URL, covers, offer, shopOf, stageOf } from './cart.js';
 import { insights } from './insights.js';
-import { apply, armTimers, flip, giveBack, mark, markNews, pausedTabs, setPaused, show, undo } from './actions.js';
+import { apply, armTimers, cameBack, flip, giveBack, mark, markNews, pausedTabs, setPaused, show, undo } from './actions.js';
 import { clearOut } from './declutter-run.js';
 import { prune } from './habits.js';
+import { before, dropNames, knowNames, note, readPast } from './history.js';
 import { checkHunt, currentHunt, endHunt, hear, startHunt } from './hunt-run.js';
 import { L } from './lang.js';
+import './lang/all.js';
 import { findSlow, reloadAndRead, sum, wait, weigh } from './measure.js';
-import { enterMode, flash, nextMode, refreshModes, runClock } from './modes-run.js';
+import { bootMode, enterMode, flash, nextMode, nthMode, refreshModes, runClock } from './modes-run.js';
+import { wasAsked } from './power.js';
 import { gained, noteOf } from './rights.js';
-import { backUp, bare, listExtensions, load, lockSleepers, lockedIn, rules, update, watchedIn, wishes } from './store.js';
+import { backUp, bare, keepCopy, listExtensions, load, lockSleepers, lockedIn, rules, update, watchedIn, wishes } from './store.js';
 import { ruled } from './words.js';
 
 const DAY = 86400000;
@@ -33,9 +36,10 @@ async function start() {
   const exts = await listExtensions();
   await lockSleepers(exts);
   await watchRights(exts);
+  await knowNames(exts);
 }
 chrome.runtime.onInstalled.addListener(start);
-chrome.runtime.onStartup.addListener(start);
+chrome.runtime.onStartup.addListener(async () => { await bootMode(); await start(); });
 
 // Timers
 
@@ -48,7 +52,9 @@ async function runTimers() {
   const { on } = wishes(Object.keys(saved.present), saved);
   const kept = due.filter(([id, t]) => !t.on && on.includes(id)).map(([id]) => id);
   if (kept.length) { await update('held', (h) => { kept.forEach((id) => { h[id] = 'on'; }); return h; }); await reviewLater(); }
-  await Promise.all(due.filter(([id]) => !kept.includes(id)).map(([id, t]) => flip(id, t.on)));
+  const over = due.filter(([id]) => !kept.includes(id));
+  await Promise.all(over.map(([id, t]) => flip(id, t.on)));
+  await note({ by: 'timer', ...split(over.map(([id, t]) => [id, t.on])) });
   await armTimers(await update('timers', (t) => { due.forEach(([id]) => delete t[id]); return t; }));
 }
 
@@ -169,6 +175,7 @@ async function follow(here, only = false, done = []) {
     await reviewLater();
   }
   await Promise.all([...light.map((id) => flip(id, true)), ...cut.map((id) => flip(id, false))]);
+  await note({ by: 'site', on: light, off: cut });
   const kept = running.filter((id) => !cut.includes(id));
   return { ids: [...light, ...cut], neededBy: Object.keys(saved.present).filter((s) => !here.includes(s) && wishes([s], saved).on.some((id) => kept.includes(id))) };
 }
@@ -176,7 +183,7 @@ async function follow(here, only = false, done = []) {
 async function enter(url) {
   const { sites } = await load();
   let here = [];
-  if (!(await busy())) await visits((p) => { here = Object.keys(sites).filter((s) => isOn(hostOf(url), s) && !(s in p)); here.forEach((s) => { p[s] = 0; }); return p; });
+  if (!(await busy())) await visits((p) => { here = Object.keys(sites).filter((s) => covers(url, s) && !(s in p)); here.forEach((s) => { p[s] = 0; }); return p; });
   return { ids: here.length ? (await follow(here)).ids : [], at: Date.now() };
 }
 
@@ -203,15 +210,22 @@ async function arrived({ url, tabId, frameId, timeStamp, transitionType }) {
   await mark('↻', tabId);
 }
 
+async function moved({ url, tabId, frameId }) {
+  if (frameId !== 0) return;
+  const { ids } = await enter(url);
+  await watchSites();
+  if (ids.length) await mark('↻', tabId);
+}
+
 // Puts back what only changed for a site you left. Schedules another pass only if something still has
 // to be put back, or if a rule has to apply on the next visit.
 async function review() {
   if (await busy()) return;
   const [saved, tabs, exts] = await Promise.all([rules(), chrome.tabs.query({}), listExtensions()]);
   const frames = await Promise.all(tabs.map((t) => chrome.webNavigation?.getFrame({ tabId: t.id, frameId: 0 }).catch(() => null)));
-  const hosts = frames.filter(Boolean).map((f) => hostOf(f.url));
+  const urls = frames.filter(Boolean).map((f) => f.url);
   const sites = Object.keys(saved.sites);
-  const open = sites.filter((site) => hosts.some((host) => isOn(host, site)));
+  const open = sites.filter((site) => urls.some((url) => covers(url, site)));
   const now = Date.now();
   const present = await visits((p) => Object.fromEntries(sites.filter((s) => s in p)
     .map((s) => [s, open.includes(s) ? 0 : p[s] || now]).filter(([, since]) => !since || now - since < (GRACE - 0.5) * 60000)));
@@ -221,6 +235,7 @@ async function review() {
   const done = Object.entries(saved.held).filter(([id, state]) => !(state === 'on' ? on : off).includes(id));
   if (done.length) await update('held', (h) => { done.forEach(([id]) => { delete h[id]; }); return h; });
   await Promise.all(done.map(([id, state]) => flip(id, state === 'off')));
+  await note({ by: 'leave', ...split(done.map(([id, state]) => [id, state === 'off'])) });
   if (done.length < Object.keys(saved.held).length || exts.some((e) => (e.enabled ? off : on).includes(e.id))) await reviewLater();
   else await chrome.alarms.clear('sites');
   await watchSites();
@@ -232,19 +247,24 @@ const reviewSoon = () => { clearTimeout(reviewing); reviewing = setTimeout(revie
 async function watchSites() {
   if (!chrome.webNavigation) return;
   const [{ sites }, { present }] = await Promise.all([load(), chrome.storage.session.get({ present: {} })]);
-  const url = Object.keys(sites).filter((s) => !(s in present)).map((s) => ({ hostSuffix: `.${s}` }));
-  const { onBeforeNavigate, onCommitted } = chrome.webNavigation;
+  const url = Object.keys(sites).filter((s) => !(s in present)).map((s) => { const [host, ...part] = s.split('/'); return { hostSuffix: `.${host}`, ...(part.length ? { pathPrefix: `/${part.join('/')}` } : {}) }; });
+  const { onBeforeNavigate, onCommitted, onHistoryStateUpdated } = chrome.webNavigation;
   onBeforeNavigate.removeListener(coming);
   onCommitted.removeListener(arrived);
+  onHistoryStateUpdated.removeListener(moved);
   if (!url.length) return;
   onBeforeNavigate.addListener(coming, { url });
   onCommitted.addListener(arrived, { url });
+  // From one part of a site to another, many sites do not load a new page.
+  const parts = url.filter((u) => u.pathPrefix);
+  if (parts.length) onHistoryStateUpdated.addListener(moved, { url: parts });
 }
 // On wake-up, Chrome expects the listeners right away, before the list can be read again: listen wide
 // first, then narrow down.
 if (chrome.webNavigation) {
   chrome.webNavigation.onBeforeNavigate.addListener(coming);
   chrome.webNavigation.onCommitted.addListener(arrived);
+  chrome.webNavigation.onHistoryStateUpdated.addListener(moved);
   watchSites();
 }
 
@@ -279,11 +299,24 @@ async function unpin({ site, keys }) {
   await backUp();
 }
 
+// Puts everything back as it was before a line of the history.
+async function goBack({ at }) {
+  const [lines, exts, { mode, groups, minuteries }] = await Promise.all([readPast(), listExtensions(), load()]);
+  const was = before(lines, at);
+  const ids = (on) => exts.filter((e) => was.get(e.id) === on && e.enabled !== on && (on ? e.mayEnable !== false : e.mayDisable)).map((e) => e.id);
+  // A mode entered or left since then: that state had nothing to do with the current one.
+  const other = mode && lines.some((l) => l.at >= at && ['mode', 'left'].includes(l.by));
+  if (other) await chrome.storage.local.set({ mode: null });
+  const done = await apply([{ on: false, ids: ids(false) }, { on: true, ids: ids(true), restore: true }], { groups: groups || [], minuteries, by: 'back', back: other ? { mode } : null });
+  if (other) await refreshModes();
+  return done;
+}
+
 // A mode cannot change in the middle of a weighing or a hunt.
 const unlessBusy = (job) => async (message) => ((await busy()) ? { busy: true } : job(message));
 const JOBS = {
-  apply: async ({ steps, back, force }) => { const { groups, minuteries } = await load(); return apply(steps, { groups: groups || [], minuteries, back, force }); },
-  undo,
+  apply: async ({ steps, back, force, by }) => { const { groups, minuteries } = await load(); return apply(steps, { groups: groups || [], minuteries, back, force, by }); },
+  undo, back: unlessBusy(goBack),
   pin: pinOnce, unpin, sites: review,
   mode: unlessBusy(({ id, until }) => enterMode(id, until)), modes: async () => { await refreshModes(); await runClock(); },
   clear: unlessBusy(clearOut),
@@ -293,7 +326,7 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   const job = JOBS[message.type];
   if (job) {
     // The tabs to reopen come last: they close the popup.
-    job(message).then((result) => { reply(result ?? true); if (result?.tabs) giveBack(result.tabs, message.type === 'undo' ? L.report.undone : ''); });
+    job(message).then((result) => { reply(result ?? true); if (result?.tabs) giveBack(result.tabs, message.type === 'undo' ? L.report.undone : ''); }, (error) => reply({ error: String(error) }));
     return true;
   }
   if (message.type === 'weigh') busy().then((yes) => { if (!yes) diagnose(message); });
@@ -339,6 +372,8 @@ chrome.permissions.onAdded.addListener(async ({ permissions = [] }) => {
 async function daily() {
   await watchRights(await listExtensions());
   await update('habits', (h) => prune(h, Date.now()));
+  await dropNames(await listExtensions());
+  await keepCopy();
   await update('newcomers', (all) => Object.fromEntries(Object.entries(all).filter(([, at]) => Date.now() - at < 7 * DAY))); // no answer: no more question
   if (!chrome.notifications) return;
   const [saved, exts] = await Promise.all([load(), listExtensions()]);
@@ -376,6 +411,7 @@ watchNotices();
 
 // Keeping track of changes, even those made on Chrome's own page
 
+const split = (pairs) => ({ on: pairs.filter(([, on]) => on).map(([id]) => id), off: pairs.filter(([, on]) => !on).map(([id]) => id) });
 const touched = (id) => update('changes', (c) => { c[id] = Date.now(); return c; });
 // A timer is pointless if the extension is already in the state it aims for.
 const settled = async (id, on) => armTimers(await update('timers', (t) => { if (t[id]?.on === on) delete t[id]; return t; }));
@@ -383,12 +419,28 @@ const settled = async (id, on) => armTimers(await update('timers', (t) => { if (
 // Changed by hand during a visit: leave it alone until the next one.
 const takenOver = (id, state) => update('held', (h) => { if (h[id] === state) delete h[id]; return h; });
 
+// Not asked for here: changed on Chrome's page, by Chrome itself or by another extension. An update turns
+// an extension off and on again in one go: that says nothing.
+const blinks = new Map();
+async function elsewhere(id, on) {
+  const now = Date.now();
+  const blink = on && now - (blinks.get(id) || 0) < 5000;
+  if (!on) blinks.set(id, now);
+  if (blink || wasAsked(id, on)) return;
+  await wait(1500); // time for the popup, or for an installation, to be written down
+  const e = await chrome.management.get(id).catch(() => null);
+  const known = (await readPast()).some((l) => l.at > now - 500 && (l.ids || l[on ? 'on' : 'off']).includes(id));
+  if (e?.enabled === on && !known) await note({ by: 'elsewhere', [on ? 'on' : 'off']: [id] });
+}
+
 chrome.management.onEnabled.addListener(async ({ id }) => {
   const { paused, minuteries, held } = await load();
   if (paused.includes(id) || await busy()) return;
   await touched(id);
+  await cameBack(id);
   await settled(id, true);
   await takenOver(id, 'off');
+  elsewhere(id, true);
   if (!minuteries[id] || held[id] === 'on') return;
   await wait(500);
   await armTimers(await update('timers', (t) => { t[id] ??= { at: Date.now() + minuteries[id] * 60000, on: false }; return t; }));
@@ -398,12 +450,15 @@ chrome.management.onDisabled.addListener(async ({ id }) => {
   await touched(id);
   await settled(id, false);
   await takenOver(id, 'on');
+  elsewhere(id, false);
   if (Object.keys((await load()).sites).length) reviewSoon();
 });
 // Chrome reports updates here too. They say nothing about your usage, but they matter if a page breaks
 // the next day.
 chrome.management.onInstalled.addListener(async (e) => {
-  const { groups, settings } = await load();
+  const { groups, settings, rights } = await load();
+  if (e.type === 'extension' && e.id !== chrome.runtime.id && rights[e.id]?.[0] !== e.version) await note({ by: rights[e.id] ? 'updated' : 'new', ids: [e.id] });
+  await knowNames([e].filter((x) => x.type === 'extension'));
   await update('fresh', (f) => { f[e.id] = Date.now(); return f; });
   if (!groups?.some((g) => g.items.includes(e.id))) {
     await touched(e.id);
@@ -438,7 +493,10 @@ async function watchRights(exts) {
   await markNews();
 }
 chrome.management.onUninstalled.addListener(async (id) => {
-  for (const key of ['costs', 'changes', 'timers', 'minuteries', 'noticed', 'held', 'nicks', 'fresh', 'rights', 'alerts', 'newcomers']) await update(key, (all) => { delete all[id]; return all; });
+  for (const key of ['costs', 'changes', 'timers', 'minuteries', 'noticed', 'held', 'nicks', 'fresh', 'rights', 'alerts', 'newcomers', 'why', 'notes']) await update(key, (all) => { delete all[id]; return all; });
+  await update('hours', (all) => { delete all[`e:${id}`]; return all; });
+  await update('stars', (all) => all.filter((x) => x !== id));
+  if ((await load()).names[id]) await note({ by: 'gone', ids: [id] });
 });
 
 chrome.alarms.onAlarm.addListener(({ name }) => ({
@@ -446,9 +504,21 @@ chrome.alarms.onAlarm.addListener(({ name }) => ({
   modes: async () => { if (await busy()) await chrome.alarms.create('modes', { delayInMinutes: 1 }); else await runClock(); },
 })[name]?.());
 
-// Keyboard shortcuts: the next mode, or the popup already listening.
+// “Turn all off”, or back on, like the button of the popup.
+async function flipAll() {
+  const [{ locked, memory, groups, minuteries }, exts] = await Promise.all([load(), listExtensions()]);
+  const cut = exts.filter((e) => memory['*']?.includes(e.id));
+  const back = cut.length > 0 && cut.every((e) => !e.enabled);
+  const ids = (back ? cut.filter((e) => e.mayEnable !== false) : exts.filter((e) => e.enabled && e.mayDisable && !locked?.[e.id])).map((e) => e.id);
+  const { tabs } = await apply([{ on: back, ids, all: true, restore: back }], { groups: groups || [], minuteries });
+  return { name: ids.length ? (back ? 'ON' : 'OFF') : '', tabs };
+}
+
+// Keyboard shortcuts: everything off, a mode, or the popup already listening.
 chrome.commands.onCommand.addListener(async (command) => {
   if (command === 'next-mode') { await quietly(nextMode); return; }
+  if (command === 'all') { await quietly(flipAll); return; }
+  if (/^mode-\d$/.test(command)) { await quietly(() => nthMode(Number(command.slice(5)))); return; }
   if (command !== 'listen') return;
   await chrome.storage.session.set({ listen: Date.now() });
   if (!(await show())) await chrome.tabs.create({ url: 'app.html#micro' });

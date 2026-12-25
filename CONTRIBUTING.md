@@ -12,7 +12,7 @@ Issues and pull requests are welcome in English.
 npm test
 ```
 
-They cover the logic: sorting, commands, modes, site rules, the clear-out, closed tabs, the search for a faulty extension, storage, translations and the manifest. A second set opens Offtopus in your Chrome, with a throwaway profile, and uses it like a person would:
+They cover the logic: sorting, commands, modes, hours, site rules, the history, the clear-out, closed tabs, the search for a faulty extension, storage, contrast, translations and the manifest. A second set opens Offtopus in your Chrome, with a throwaway profile, and uses it like a person would:
 
 ```sh
 npm run test:browser
@@ -32,15 +32,20 @@ Neither covers everything, so please also try your change by hand and say in the
 | To do this | Look here |
 | --- | --- |
 | Make an extension land in the right group | `js/classify.js`, then add a case to `tests/classify.test.mjs` |
-| Fix or reword a text | `js/lang/en.js`. A new text needs the same key in every file of `js/lang/`: write it in English there too, the maintainer translates it |
-| Teach a new spoken or typed phrase | `js/speech/en.js`, then add a case to `tests/commands-en.test.mjs` |
-| Change the look | `app.css` |
+| Fix or reword a text | `js/lang/`, one file per language. A new text needs the same key in every file: write it in English where you do not speak the language, and say so in the pull request |
+| Teach a new spoken or typed phrase | `js/speech/`, then add a case to the `tests/commands-` file of that language |
+| Change the look | `app.css`. `tests/colors.test.mjs` checks that switches, icons and texts stay easy to see |
 
-## Add a language
+## Improve or add a language
 
-1. Copy `js/lang/en.js` and `js/speech/en.js`, and translate them.
-2. Register the language in `js/lang.js` and `js/commands.js`.
+No native speaker has read the German, Italian, Portuguese and Spanish texts yet. If a sentence sounds odd in your language, change it: that alone is a good pull request.
+
+To add a language, with `xx` as its code:
+
+1. Copy `js/lang/en.js` and `js/speech/en.js` to `xx.js` and translate them. The first one holds the sentences, the second one the ways of giving a command.
+2. Add its name, and the names of the groups and modes, to `js/lang/names.js`. Then add the language to `js/lang.js` and `js/lang/all.js`.
 3. Copy `_locales/en/messages.json` to your language’s folder and translate it. The description must stay within 132 characters.
+4. Copy `tests/commands-en.test.mjs` to `tests/commands-xx.test.mjs` with the sentences people would really say. `npm test` tells you what is missing.
 
 ## Propose a change
 

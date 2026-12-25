@@ -1,5 +1,5 @@
 import assert from 'assert';
-import { asLists, asMap, changed, goals, listModes, moves, nextChange, slot, stateOf, useful } from '../js/modes.js';
+import { asLists, asMap, changed, goals, listModes, moves, nextChange, slot, stand, stateOf, timed, useful } from '../js/modes.js';
 let n = 0,
   failed = 0;
 const ok = (name, f) => {
@@ -188,6 +188,28 @@ ok('next change', () => {
   assert.equal(nextChange(m, null, T('2026-12-23T08:00')), T('2026-12-23T09:00'));
   assert.equal(nextChange(m, { until: T('2026-12-23T18:00') }, T('2026-12-23T10:00')), T('2026-12-23T18:00'));
   assert.equal(nextChange([], null, 1), Infinity);
+});
+// Hours of a group or an extension
+const night = { days: 'all', from: 1320, to: 360 };
+ok('on during the slot, off until the next one', () => {
+  assert.deepEqual(stand(h, T('2026-12-23T10:00')), { on: true, until: T('2026-12-23T18:00'), mark: T('2026-12-23T09:00') });
+  assert.deepEqual(stand(h, T('2026-12-23T18:00')), { on: false, until: T('2026-12-24T09:00'), mark: -T('2026-12-24T09:00') });
+  assert.equal(stand(night, T('2026-12-23T02:00')).on, true);
+});
+ok('the mark only moves when something has to change', () => {
+  assert.equal(stand(h, T('2026-12-23T10:00')).mark, stand(h, T('2026-12-23T17:59')).mark);
+  assert.notEqual(stand(h, T('2026-12-23T10:00')).mark, stand(h, T('2026-12-24T10:00')).mark);
+});
+ok('the next alarm takes these hours into account', () => assert.equal(nextChange([], null, T('2026-12-23T10:00'), { 'g:media': h }), T('2026-12-23T18:00')));
+ok('a protected extension does not go off with its group', () => {
+  const want = timed([['g:cashback', { on: false }]], { hours: {}, groups, locked: { wid: true } });
+  assert.deepEqual([...want], [['igr', false]]);
+  assert.equal(timed([['g:cashback', { on: true }]], { hours: {}, groups, locked: { wid: true } }).get('wid'), true);
+});
+ok('an extension with its own hours does not follow its group', () => {
+  const hours = { 'g:cashback': h, 'e:igr': night };
+  assert.deepEqual([...timed([['g:cashback', { on: true }]], { hours, groups, locked: {} })], [['wid', true]]);
+  assert.deepEqual([...timed([['e:igr', { on: false }], ['g:gone', { on: true }]], { hours, groups, locked: {} })], [['igr', false]]);
 });
 console.log(`${n - failed} of ${n} correct`);
 if (failed) process.exitCode = 1;

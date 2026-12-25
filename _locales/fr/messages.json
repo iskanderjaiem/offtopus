@@ -10,5 +10,17 @@
   },
   "nextMode": {
     "message": "Passer au mode suivant"
+  },
+  "all": {
+    "message": "Tout couper, ou tout rallumer"
+  },
+  "mode1": {
+    "message": "Passer au premier mode, ou le quitter"
+  },
+  "mode2": {
+    "message": "Passer au deuxième mode, ou le quitter"
+  },
+  "mode3": {
+    "message": "Passer au troisième mode, ou le quitter"
   }
 }

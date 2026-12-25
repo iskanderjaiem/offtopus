@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process';
 const here = new URL('.', import.meta.url);
 const failed = [];
 for (const file of readdirSync(here).filter((f) => f.endsWith('.test.mjs')).sort()) {
-  const env = { ...process.env, OFFTOPUS_LANG: file.includes('-fr.') ? 'fr' : 'en' };
+  const env = { ...process.env, OFFTOPUS_LANG: /-(\w\w)\.test/.exec(file)?.[1] || 'en' };
   const run = spawnSync(process.execPath, ['--import', new URL('setup.mjs', here).href, new URL(file, here).pathname], { env, encoding: 'utf8' });
   const last = run.stdout.trim().split('\n').at(-1);
   console.log(`${run.status === 0 ? 'ok  ' : 'FAIL'} ${file.replace('.test.mjs', '')}: ${last}`);

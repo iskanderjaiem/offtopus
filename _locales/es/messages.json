@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "Offtopus: gestor de extensiones"
+  },
+  "description": {
+    "message": "Enciende o apaga grupos enteros de extensiones con un clic, y encuentra la que devora tu memoria o rompe una página."
+  },
+  "listen": {
+    "message": "Abrir Offtopus y escuchar una orden"
+  },
+  "nextMode": {
+    "message": "Pasar al modo siguiente"
+  },
+  "all": {
+    "message": "Apagar todo, o volver a encenderlo"
+  },
+  "mode1": {
+    "message": "Pasar al primer modo, o salir de él"
+  },
+  "mode2": {
+    "message": "Pasar al segundo modo, o salir de él"
+  },
+  "mode3": {
+    "message": "Pasar al tercer modo, o salir de él"
+  }
+}

@@ -66,7 +66,7 @@ function Block({ b, W, H }) {
   const now = S.weighing?.now?.includes(e.id);
   const slow = c?.ms >= NOTICEABLE;
   return html`<button type="button" ref=${place} class=${`block ${mode}${slow && c.ms > 105 ? ' hot' : ''}${known ? '' : ' ghost-block'}${now ? ' now' : ''}`}
-    title=${`${label(e)}${known ? `, ${costText(e.id)}${slow ? ` ${L.heat.perPage}` : ''}` : ''}`} aria-label=${`${label(e)}, ${costText(e.id) || L.heat.unknown}`} onClick=${(ev) => openMenu(ev, 'ext', e.id)}>
+    title=${`${label(e)}${known ? `, ${costText(e.id)}${slow ? ` ${L.heat.perPage}` : ''}` : ''}`} aria-label=${mode === 'tiny' ? `${label(e)}, ${costText(e.id) || L.heat.unknown}` : null} onClick=${(ev) => openMenu(ev, 'ext', e.id)}>
     <${ExtIcon} e=${e} size=${mode === 'tall' ? (h > 96 ? 28 : 22) : Math.min(20, w - 8, h - 8)}/>
     ${mode !== 'tiny' && html`<span class="block-text"><b>${label(e)}</b><span>${L.weight(c.mb)}</span>${mode === 'tall' && h > 88 && slow && html`<span>+${L.seconds(c.ms)}</span>`}</span>`}
   </button>`;

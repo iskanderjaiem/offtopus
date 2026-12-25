@@ -7,23 +7,24 @@ const { plural, listOf, duration, seconds } = t;
 const s = (n) => (n > 1 ? 's' : '');
 const clock = (m) => `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}`;
 
-export default polish({
+export default () => polish({
   ...t,
-  label: 'Français',
   speech: 'fr-FR',
 
-  groups: { adblock: 'Anti-pub', productivity: 'Productivité', cashback: 'Cashback', writing: 'Traduction', ai: 'IA', media: 'Vidéo et son', social: 'Réseaux', games: 'Jeux', security: 'Mots de passe', crypto: 'Crypto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Apparence', other: 'Autres' },
-  modes: { work: 'Travail', shopping: 'Shopping', eco: 'Éco' },
   twins: { adblock: 'bloqueurs de pub', vpn: 'VPN', cashback: 'extensions de cashback', password: 'gestionnaires de mots de passe' },
   colors: { rouge: 'Rouge', orange: 'Orange', ambre: 'Ambre', olive: 'Olive', lime: 'Citron vert', vert: 'Vert', sarcelle: 'Sarcelle', cyan: 'Cyan', bleu: 'Bleu', indigo: 'Indigo', violet: 'Violet', prune: 'Prune', rose: 'Rose', brun: 'Brun', ardoise: 'Ardoise' },
 
   undo: 'Annuler',
+  redo: 'Rétablir',
   reload: 'Recharger la page',
   later: 'Plus tard',
   close: 'Fermer',
 
   foot: { back: 'Extensions', on: 'Tout rallumer', off: 'Tout couper', broken: 'Page cassée ?', brokenHint: 'Trouver l’extension qui casse cette page', news: 'Une notification vous attend', expand: 'Ouvrir en grand', settings: 'Réglages' },
   empty: 'Aucune autre extension n’est installée.',
+  stuck: 'Chrome n’a pas laissé passer. Réessayez, ou relancez-le',
+  unread: 'Chrome n’arrive pas à lire vos groupes, alors Offtopus ne touche à rien. Relancez Chrome, puis réessayez.',
+  chromeList: 'Ouvrir la liste de Chrome',
 
   bar: {
     label: 'Chercher ou donner un ordre',
@@ -43,13 +44,24 @@ export default polish({
     openSite: (site) => `Ouvrez d’abord ${site}, puis dites « sur ce site ».`,
     weigh: 'Peser vos extensions',
     hunt: 'Trouver l’extension qui casse cette page',
+    asks: 'Vous pouvez aussi demander : « lesquelles sont coupées ? », « qui marche ici ? », « quoi de neuf ? »',
+  },
+
+  // The answers to questions
+  ask: {
+    on: (n) => (n ? plural(n, 'extension allumée', 'extensions allumées') : 'Tout est coupé'),
+    off: (n) => (n ? plural(n, 'extension coupée', 'extensions coupées') : 'Rien n’est coupé'),
+    here: (n) => (n ? `${plural(n, 'extension')} ${n > 1 ? 'peuvent' : 'peut'} agir sur cette page` : 'Aucune ne touche à cette page'),
+    reads: (n) => (n ? `${plural(n, 'extension')} ${n > 1 ? 'peuvent' : 'peut'} lire toutes les pages` : 'Aucune ne peut lire toutes les pages'),
+    fresh: (n) => (n ? `${plural(n, 'extension')} de cette semaine, ${n > 1 ? 'installées ou mises' : 'installée ou mise'} à jour` : 'Rien de neuf cette semaine'),
+    history: 'Ouvrir l’historique',
   },
 
   voice: {
     label: 'Commande vocale',
     ready: 'Je vous écoute',
     quote: (text) => `« ${text} »`,
-    tries: ['« Coupe l’anti-pub pendant dix minutes »', '« Mode travail »', '« Toujours la traduction sur ce site »'],
+    tries: ['« Coupe l’anti-pub pendant dix minutes »', '« Mode travail »', '« Qui marche sur cette page ? »'],
     asking: ['Autorisez le micro', 'Chrome vous le demande en haut de la fenêtre. Choisissez « Autoriser à chaque visite » pour ne plus avoir à le refaire.'],
     permit: ['Une dernière étape', 'Offtopus doit savoir quand vous arrivez sur ce site et quand vous le quittez. Chrome va vous parler d’historique de navigation : Offtopus ne réagit qu’aux sites que vous choisissez, et ne garde aucune trace des autres.'],
     agree: 'Donner mon accord',
@@ -108,6 +120,7 @@ export default polish({
     here: 'Toujours ici',
     elsewhere: 'Couper ailleurs',
     menu: (site) => `Sur ${site}`,
+    scope: 'Où la règle s’applique',
     note: 'Chrome l’applique à tous vos onglets. Offtopus remet tout comme avant après votre visite.',
     none: 'Pas de règle ici', always: 'Toujours allumer ici', never: 'Toujours couper ici',
     needed: (sites) => `${listOf(sites)}, ${sites.length > 1 ? 'ouverts dans d’autres onglets, en ont' : 'ouvert dans un autre onglet, en a'} besoin`,
@@ -154,6 +167,13 @@ export default polish({
     timerNote: 'S’éteint toute seule après chaque activation.',
     timerNone: 'Aucune', timerMixed: 'Variable',
     after: (minutes) => `Après ${duration(minutes)}`,
+    hours: 'À heures fixes',
+    hoursNote: 'Active pendant ces heures, coupée le reste du temps. Entre les deux, vous pouvez toujours changer à la main.',
+    star: 'Favorite',
+    sooner: 'Avancer d’un cran',
+    about: 'Détails',
+    store: 'Sa page sur le Store',
+    note: 'Une note pour vous',
     move: 'Ranger dans',
     protect: 'Protéger des coupures',
     options: 'Ouvrir ses options',
@@ -195,9 +215,40 @@ export default polish({
     },
     hours: 'Horaires', hoursNone: 'Aucun',
     hoursNote: 'Le mode s’active et se quitte tout seul.',
+    boot: 'Au démarrage de Chrome',
     days: { week: 'En semaine', end: 'Le week-end', all: 'Tous les jours' },
     from: 'De', to: 'à',
     busy: 'Une pesée ou une enquête est en cours. Réessayez juste après',
+  },
+
+  star: 'Favorites',
+
+  // The history: what went on or off, when, and what asked for it
+  past: {
+    title: 'Historique',
+    note: 'Gardé 30 jours sur cet ordinateur, sans aucun nom de site.',
+    empty: 'Rien pour l’instant. Ce qui s’allume ou se coupe s’affichera ici.',
+    today: 'Aujourd’hui', day: 'Hier', yesterday: (time) => `hier, ${time}`,
+    everything: 'tout',
+    on: (names) => `Allumé : ${names}`, off: (names) => `Coupé : ${names}`,
+    new: (names) => `Installé : ${names}`, updated: (names) => `Mis à jour : ${names}`, gone: (names) => `Désinstallé : ${names}`,
+    by: {
+      you: 'vous', mode: (name) => `mode ${name}`, left: (name) => `fin du mode ${name}`, site: 'règle de site', leave: 'fin de visite', timer: 'minuterie', hours: 'heures fixes',
+      clear: 'tri', cart: 'rappel au panier', hunt: 'page cassée', undo: 'annulation', back: 'historique', elsewhere: 'hors d’Offtopus',
+    },
+    since: (on, time, cause) => `${on ? 'Allumée' : 'Coupée'} depuis ${time} (${cause})`,
+    restore: 'Revenir juste avant',
+    back: (time) => `Tout est comme avant ${time}`,
+    same: 'Tout est déjà comme avant',
+    again: 'La récupérer',
+    forget: 'Effacer l’historique',
+  },
+
+  // A list of extensions someone sent
+  list: {
+    title: (n) => `${plural(n, 'extension')} dans cette liste`,
+    missing: (n) => (n ? `${plural(n, 'manquante')} ici` : 'Vous les avez déjà toutes'),
+    get: 'Obtenir', opened: 'Ouverte',
   },
 
   hunt: {
@@ -357,9 +408,15 @@ export default polish({
       online: 'Quand vous parlez, Chrome envoie l’audio à Google pour le transcrire. Offtopus n’enregistre rien.',
     },
     voiceHere: 'Transcrire ici',
+    past: 'Historique', pastText: 'Ce qui s’est allumé ou coupé, quand et pourquoi. Vous pouvez revenir à n’importe quel moment.', pastOpen: 'Ouvrir',
+    theme: 'Apparence', themeText: 'Claire, sombre, ou comme le reste de votre ordinateur.', themes: { '': 'Comme le système', light: 'Claire', dark: 'Sombre' },
+    keyAll: 'Tout couper :',
     keys: 'Raccourcis', keyOpen: 'Ouvrir :', keyTalk: 'Parler :', keyMode: 'Mode suivant :', keyNone: 'aucun', change: 'Modifier',
     copy: 'Sauvegarde et partage',
     copyText: 'Sur un nouvel ordinateur connecté à votre compte Chrome, vos groupes, vos modes et vos règles sont déjà là. Avant de désinstaller Offtopus, gardez-en une copie.',
+    copyBig: 'Vos groupes, vos modes et vos règles prennent trop de place pour la synchronisation de Chrome. Gardez plutôt une copie.',
+    copyHint: 'On vous a envoyé une liste ? Collez-la dans la recherche pour voir ce qui vous manque.',
+    copyEarlier: 'Revenir à…',
     copySave: 'Enregistrer une copie', copyOpen: 'Reprendre une copie', copyList: 'Copier ma liste',
     copyFile: 'offtopus-mes-groupes.json',
     copySaved: 'Copie enregistrée dans vos téléchargements', copyBack: 'Vos groupes, vos modes et vos règles sont de retour', copyBad: 'Ce fichier n’est pas une copie d’Offtopus',

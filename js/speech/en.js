@@ -32,6 +32,7 @@ export default {
   except: /\b(?:except(?: for)?|but not|but|apart from|other than|besides|excluding|save for)\b/,
   every: /\b(?:all|everything|every|each)\b/,
   extensions: /\bextensions\b/,
+  join: 'and',
   and: /\b(?:and|or|plus|then|as well as|along with)\b/,
   articles: /^(?:(?:the|a|an|all|my|every|extensions?) )+| extensions?$/g,
   filler: /\b(?:the|a|an|my|your|our|all|every|everything|each|of|any|some|that|those|these|this|extensions?|add ?ons?|plugins?|tools?|things?|stuff|groups?|categor(?:y|ies)|types?|kinds?|related|for|on|in|to|at|please|right now|now|hey|ok|okay|um|uh|well|so|can you|could you|would you|i want(?: you)?|thanks|thank you|running|active)\b/g,
@@ -39,7 +40,7 @@ export default {
   // A place: “on this site”, “here”, or an address
   here: '(?:on |for |in |at )?(?:this|the current) (?:site|page|website|web site|web page|webpage|shop|store|tab)|here',
   onSite: (label) => `(?<!turn |switch |back |keep |leave )on (?:the )?${label}(?: (?:com|net|org|io|co uk))?(?: site| website)?`,
-  address: /\b(?:(?:on|for|at)\s+)?((?:[a-z0-9-]+\.)+[a-z]{2,})\b/i,
+  address: /\b(?:(?:on|for|at)\s+)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s?#]+)?)(?![a-z0-9-])/i,
   named: /\b(?<!turn |switch |back |keep |leave )on (?:the site |the )?((?!this |that |the |my |all |every |on |off )[a-z0-9]{3,})\b/,
   always: /\b(?:always|every ?time|all the time|automatically|systematically)\b/g,
   only: /\b(?:only|just)\b/g,
@@ -85,5 +86,14 @@ export default {
     nameIn: (raw) => (/(?:mode|profile)\s+(?:called|named)\s+(.+)$/i.exec(raw) || /(?:save|create|add|make|new|remember)\s+(?:(?:this|that|it|these|as|a|an|the|my|new)\s+)*(.+?)\s+(?:mode|profile)\b/i.exec(raw))?.[1],
   },
   hunt: /\b(?:page|site|website|this|it)\b.*\b(?:broken?|breaks?|breaking|buggy|bugs?|not working|(?:doesn|isn|won) t (?:work\w*|load\w*))\b|\bfind (?:the |which )?(?:culprit|bad extension)\b|\bwhich extension (?:is )?(?:break\w*|block\w*)\b/,
+  // Questions, answered with a list. The first one that matches wins.
+  ask: {
+    history: /^(?:(?:show|open|see) )?(?:me )?(?:the |my )?history$|^what (?:just )?(?:happened|changed)\b/,
+    here: /^(?:what|which|who)\b.*\b(?:here|(?:this|the) (?:page|site|website|tab))$|^on this (?:page|site|website|tab)$/,
+    reads: /^(?:what|which|who)\b(?=.*\b(?:reads?|sees?|spy|spies|spying|watch\w*|access\w*)\b)(?=.*\b(?:everything|every (?:page|site|website)|all|everywhere)\b)/,
+    fresh: /^(?:what|which)\b.*\b(?:new|newest|latest|recent|recently|updated|installed)\b|^(?:new|recent) (?:ones|extensions)$/,
+    off: /^(?:what|which|show|list)\b.*\b(?:off|disabled|asleep|sleeping|inactive)$/,
+    on: /^(?:what|which|show|list)\b.*\b(?:on|enabled|active|running)$/,
+  },
   weigh: /\bweigh\b|\b(?:who|what|which(?: extension)?)(?: is| s)? (?:eat\w*|slow\w*|tak\w*|us\w*)\b/,
 };

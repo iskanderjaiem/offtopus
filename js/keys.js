@@ -1,12 +1,12 @@
 // On the keyboard: arrows go to the next button, Enter presses it.
 
-const STOPS = '#q, .enter, .add-mode, .opener, .block, .tiles .switch, .results .switch, .new-tile, .bright, .pale, .choices button, footer button, .clear button';
+const STOPS = '#q, .enter, .add-mode, .star, .opener, .past button, .block, .tiles .switch, .results .switch, .new-tile, .bright, .pale, .choices button, footer button, .clear button';
 const SIDE = { ArrowDown: [0, 1], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowLeft: [-1, 0] };
 const middle = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
 
 export function move(e) {
   const side = SIDE[e.key];
-  if (!side || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.menu, .rename, select, .settings')) return false;
+  if (!side || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('.menu, .rename, select, .settings')) return false;
   // In the search field, left and right move the cursor.
   if (e.target.id === 'q' && side[0]) return false;
   const from = document.activeElement?.matches(STOPS) ? document.activeElement : document.getElementById('q');

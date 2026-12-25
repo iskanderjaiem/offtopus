@@ -32,6 +32,7 @@ export default {
   except: /\b(?:sauf|a part|excepte|hormis|mais pas|except)\b/,
   every: /\b(tout|toute|toutes|tous|all|everything)\b/,
   extensions: /\bextensions\b/,
+  join: 'et',
   and: /\b(?:et|ou|plus|puis|ainsi que|avec|and|or)\b/,
   articles: /^(?:(?:les?|la|des?|du|d|mes|mon|ma|toutes?|tous|extensions?) )+/g,
   filler: /\b(toutes?|tous|tout|les?|la|l|des?|du|d|un|une|mes|mon|ma|ces?|cette|cet|the|all|my|of|everything|extensions?|categories?|groupes?|types?|genres?|modules?|plugins?|outils?|trucs?|machins?|liees?|lies?|concernant|pour|sur|en|a|au|aux|moi|donc|alors|euh|bon|ok|stp|svp|merci|please|maintenant|completement|actives?|s il te plait|s il vous plait|tout de suite)\b/g,
@@ -39,7 +40,7 @@ export default {
   // A place: « sur ce site », « ici », or an address
   here: '(?:sur|dans|pour) (?:ce|cette|cet) (?:site|page|boutique|magasin|onglet)(?: web)?|(?:d )?ici',
   onSite: (label) => `sur (?:le site (?:de )?)?${label}(?: (?:fr|com|net|org|io))?`,
-  address: /\b(?:sur\s+)?((?:[a-z0-9-]+\.)+[a-z]{2,})\b/i,
+  address: /\b(?:sur\s+)?((?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s?#]+)?)(?![a-z0-9-])/i,
   named: /\bsur (?:le site (?:de )?)?((?!ce |cette |les? |la |mes |tous |toutes |l )[a-z0-9]{3,})\b/,
   always: /\b(toujours|tout le temps|a chaque fois|systematiquement|automatiquement)\b/g,
   only: /\b(seulement|uniquement|rien que|juste)\b/g,
@@ -80,5 +81,14 @@ export default {
     nameIn: (raw) => /(?:mode|profil)\s+(?:(?:appelé|nommé|sous le nom(?: de)?)\s+)?(.+)$/i.exec(raw)?.[1],
   },
   hunt: /\b(?:page|site|ca)\b.*\b(?:casse\w*|bug\w*|bogue\w*|plante\w*|(?:marche|fonctionne) (?:pas|plus|mal))\b|\bqui casse\b|\b(?:trouve\w*|cherche\w*) (?:le |la |l )?(?:coupable|fauti(?:f|ve))\b|\bquelle extension (?:casse|bloque|bug\w*)\b/,
+  // Questions, answered with a list. The first one that matches wins.
+  ask: {
+    history: /^(?:(?:montre|ouvre|affiche|vois|voir)\w* )?(?:moi )?(?:l |mon )?historique$|^(?:qu est ce qui|que|qu) (?:s est|a) (?:il )?(?:passe|change)\b/,
+    here: /^(?:qu est ce qui|qui|quelles?|lesquelles)\b.*\b(?:ici|(?:cette|la) page|ce site|cet onglet)$|^sur (?:cette page|ce site)$/,
+    reads: /^(?:qui|quelles?|lesquelles)\b(?=.*\b(?:lit|lire|lisent|voit|voir|voient|acced\w*|espionn\w*)\b)(?=.*\b(?:tout|toutes|partout)\b)/,
+    fresh: /^quoi de neuf\b|^(?:quelles?|lesquelles)\b.*\b(?:nouvelles?|recentes?|installees?|mises? a jour)\b|^(?:les )?(?:nouvelles|dernieres)(?: extensions)?$/,
+    off: /^(?:quelles?|lesquelles|qu est ce qui|qui|montre\w*|liste\w*|affiche\w*)\b.*\b(?:coupee?s?|eteinte?s?|desactivee?s?|inactives?|en veille)$/,
+    on: /^(?:quelles?|lesquelles|qu est ce qui|qui|montre\w*|liste\w*|affiche\w*)\b.*\b(?:allumee?s?|activee?s?|actives?|marchent|tournent)$/,
+  },
   weigh: /\bpese[rz]?\b|\bqui (?:mange|bouffe|prend|ralentit)\b|\bquelle extension (?:mange|prend|ralentit)\b/,
 };

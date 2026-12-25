@@ -1,6 +1,51 @@
-// Dragging an extension from one group to another, or a whole group.
+// Dragging an extension from one group to another, or a whole group, or a mode.
 
 const THRESHOLD = 5;
+
+// The click that follows a drag must not press what was just moved.
+function swallowClick() {
+  const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
+  window.addEventListener('click', swallow, { capture: true, once: true });
+  setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+}
+
+// A row of buttons, put in any order: the others make room as you go.
+export function attachOrder(row, { layout, preview, commit, cancel, enabled }) {
+  row.addEventListener('pointerdown', (down) => {
+    const id = down.target.closest('[data-id]')?.dataset.id;
+    if (!id || down.button !== 0 || down.pointerType === 'touch' || !enabled() || down.target.closest('.more')) return;
+    let current = layout();
+    let moving = false;
+    const move = ({ clientX: x }) => {
+      if (!moving && Math.abs(x - down.clientX) <= THRESHOLD) return;
+      if (!moving) { moving = true; document.body.classList.add('dragging'); preview(id, current); }
+      const over = [...row.querySelectorAll('[data-id]')].find((el) => { const b = el.getBoundingClientRect(); return x >= b.left && x <= b.right; });
+      if (!over || over.dataset.id === id) return;
+      const b = over.getBoundingClientRect();
+      const rest = current.filter((m) => m.id !== id);
+      const at = rest.findIndex((m) => m.id === over.dataset.id) + (x > b.left + b.width / 2 ? 1 : 0);
+      const next = [...rest.slice(0, at), current.find((m) => m.id === id), ...rest.slice(at)];
+      if (next.some((m, i) => m !== current[i])) { current = next; preview(id, current); }
+    };
+    const finish = (keep) => () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', abort);
+      window.removeEventListener('keydown', key, true);
+      if (!moving) return;
+      document.body.classList.remove('dragging');
+      swallowClick();
+      if (keep) commit(current); else cancel();
+    };
+    const up = finish(true);
+    const abort = finish(false);
+    const key = (e) => { if (e.key === 'Escape' && moving) { e.preventDefault(); e.stopPropagation(); abort(); } };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', abort);
+    window.addEventListener('keydown', key, true);
+  });
+}
 
 export function attachDrag(board, scroller, { layout, preview, commit, cancel, enabled }) {
   board.addEventListener('dragstart', (e) => e.preventDefault()); // the browser's own image dragging would steal ours
@@ -88,10 +133,7 @@ export function attachDrag(board, scroller, { layout, preview, commit, cancel, e
       if (keep) findPlace();
       ghost.remove();
       document.body.classList.remove('dragging');
-      // The click that follows a drag must not close the group.
-      const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
-      window.addEventListener('click', swallow, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', swallow, true), 50);
+      swallowClick();
       if (keep) commit({ kind, id, groups: current, onNew }); else cancel();
     };
     const up = (e) => { x = e.clientX; y = e.clientY; finish(true); };

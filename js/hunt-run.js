@@ -6,6 +6,7 @@
 import { giveBack, pausedTabs, setPaused, show } from './actions.js';
 import { keepsTabs } from './classify.js';
 import { answer, begin, questionsLeft, suspicion, touches } from './hunt.js';
+import { note as write } from './history.js';
 import { L } from './lang.js';
 import { reload, wait } from './measure.js';
 import { MASCOT, pageCard } from './page-card.js';
@@ -82,6 +83,7 @@ export async function endHunt({ keepOff = false, reloadPage = false, verdict = f
   if (keepOff) {
     await chrome.storage.local.set({ paused: [] });
     await update('changes', (c) => { h.found.forEach((id) => { c[id] = Date.now(); }); return c; });
+    await write({ by: 'hunt', off: h.found });
   } else {
     await setPaused([]);
     await wait(400); // time for Chrome to report these changes, which do not come from you

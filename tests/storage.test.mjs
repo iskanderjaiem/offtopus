@@ -78,7 +78,7 @@ await ok('nothing about shops or measurements', () => {
 });
 await ok('permissions are not copied', async () => {
   const s = await snapshot();
-  assert.deepEqual(s.settings, { unusedDays: 90, autoReload: true, lang: '' });
+  assert.deepEqual(s.settings, { unusedDays: 90, autoReload: true, lang: '', theme: '' });
 });
 // Computer B: empty local storage
 for (const k of Object.keys(chrome.storage.local.d)) delete chrome.storage.local.d[k];
@@ -169,5 +169,39 @@ await ok('a protection you removed does not come back', async () => {
   await lockSleepers([sleeper]);
   assert.deepEqual(lockedIn((await load()).locked), ['a']);
 });
-console.log(`${n} of 15 correct`);
-if (n !== 15) process.exitCode = 1;
+
+// Chrome weighs a synced item once it is written as JSON, where “<” takes six letters.
+const weight = (key, value) => key.length + Buffer.byteLength(JSON.stringify(value).replaceAll('<', '<<<<<<'));
+await ok('names in any alphabet: small enough pieces, and nothing lost', async () => {
+  const names = ['広告ブロッカー', '🐙🐙🐙🐙🐙', '<<<<<<<<', '"\\"\\"\\"', 'Блокировщик', 'مانع الإعلانات'];
+  const ids = exts.flatMap((e) => ['', 'x', 'y'].map((end) => e.id + end));
+  const nicks = Object.fromEntries(ids.map((id, i) => [id, [...names[i % names.length].repeat(6)].slice(0, 20).join('')]));
+  await chrome.storage.local.set({ groups: arrange(null, exts), nicks });
+  const synced = area();
+  chrome.storage.sync = synced;
+  await backUp();
+  const pieces = Object.entries(synced.d);
+  assert.ok(pieces.length > 5);
+  for (const [key, value] of pieces) assert.ok(weight(key, value) <= 8192, `${key} ${weight(key, value)}`);
+  // An emoji cut in two would be lost on the way.
+  for (const [key, value] of pieces) assert.ok(typeof value === 'number' || value.isWellFormed(), key);
+  await chrome.storage.local.set({ nicks: {} });
+  assert.equal(await restoreFromSync(), true);
+  assert.deepEqual((await load()).nicks, nicks);
+  assert.equal((await load()).unsynced, false);
+});
+await ok('too much for Chrome to sync: it is written down, then forgotten', async () => {
+  const refuse = (message) => {
+    chrome.storage.sync.set = async () => {
+      throw new Error(message);
+    };
+  };
+  refuse('QUOTA_BYTES quota exceeded');
+  await backUp();
+  assert.equal((await load()).unsynced, true);
+  refuse('This request exceeds the MAX_WRITE_OPERATIONS_PER_MINUTE quota.');
+  await backUp();
+  assert.equal((await load()).unsynced, false);
+});
+console.log(`${n} of 17 correct`);
+if (n !== 17) process.exitCode = 1;

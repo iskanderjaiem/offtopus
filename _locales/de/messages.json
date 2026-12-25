@@ -1,0 +1,26 @@
+{
+  "name": {
+    "message": "Offtopus: Erweiterungen verwalten"
+  },
+  "description": {
+    "message": "Ganze Gruppen von Erweiterungen mit einem Klick ein- und ausschalten. Und die finden, die Speicher frisst oder Seiten stört."
+  },
+  "listen": {
+    "message": "Offtopus öffnen und auf einen Sprachbefehl hören"
+  },
+  "nextMode": {
+    "message": "Zum nächsten Modus wechseln"
+  },
+  "all": {
+    "message": "Alles ausschalten oder wieder einschalten"
+  },
+  "mode1": {
+    "message": "Zum ersten Modus wechseln oder ihn verlassen"
+  },
+  "mode2": {
+    "message": "Zum zweiten Modus wechseln oder ihn verlassen"
+  },
+  "mode3": {
+    "message": "Zum dritten Modus wechseln oder ihn verlassen"
+  }
+}
