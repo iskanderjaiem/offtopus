@@ -14,81 +14,106 @@ export function normalize(text) {
 // “Name - what it does” becomes “Name”.
 export const headOf = (name) => name.split(/\s[-–—|]\s|\s?[:|(]|,\s|™|®/)[0].trim() || name;
 
-// brands: a known name is enough to decide. words: clues that add up.
+// brands: a known name is enough to decide. sites: where the extension works, which says less about what
+// it does. words: clues that add up, in English and French, with the most common ones in German, Italian,
+// Portuguese and Spanish.
 // The order is the order of the tiles: first, what people turn on and off most often.
 export const CATEGORIES = [
   {
     id: 'adblock', color: 'rouge', glyph: 'hand',
-    brands: /\b(ublock|adblock\w*|ad ?block(er|ers|ing)?|adguard|ghostery|privacy badger|duckduckgo|adlock|poper blocker|pop ?up ?blocker|consent o matic|cookie autodelete|care about cookies|ninja cookie|super agent|clearurls|decentraleyes|localcdn|noscript)\b/,
-    words: /\b(ads?|publicites?|pubs?|trackers?|traceurs?|pistage|popups?|pop ups?|cookie (consent|banner|notice|popup)s?|bandeaux? cookies?)\b/g,
+    brands: /\b(ublock|adblock\w*|ad ?block(er|ers|ing)?|adguard|ghostery|privacy badger|duckduckgo|adlock|poper blocker|pop ?up ?block(er)?|consent o matic|cookie autodelete|care about cookies|ninja cookie|super agent|clearurls|decentraleyes|localcdn|noscript|disconnect|werbeblocker|bloqueador de anuncios|analytics opt out)\b/,
+    words: /\b(ads?|publicites?|publicidad(es)?|publicidade|pubblicita|anuncios|werbung|pubs?|trackers|(ad|hidden|invisible) tracker|tracker (block\w*|protection)|traceurs?|pistage|(block\w*|remove|stop|kill|close|bloque\w*) (\w+ ){0,2}(pop ?ups?|cookies?)|accept\w* (all )?cookies|cookie (consent|banner|notice|popup|warning)s?|bandeaux? cookies?)\b/g,
   },
   {
     id: 'productivity', color: 'indigo', glyph: 'check',
-    brands: /\b(obsidian|\w+ clipper|single ?file|google (docs|drive|keep|agenda|calendar)|for drive|notion|evernote|pocket|instapaper|raindrop|todoist|trello|asana|clickup|jira|confluence|slack|zoom|webex|google meet|calendly|loom|scribe|tango|onetab|workona|toby|session buddy|great suspender|momentum|toggl|clockify|rescuetime|stayfocusd|blocksite|pomodoro|gofullpage|awesome screenshot|lightshot|fireshot|nimbus|screencastify|acrobat|pdf|kami|docusign|print friendly|gmail|mailtrack|boomerang|mixmax|microsoft (365|office)|onenote|dropbox|save to|enregistrer dans|readwise|vimium|text blaze|zapier|power automate|speed dial)\b/,
-    words: /\b(onglets?|tabs?|notes?|taches?|tasks?|to ?do|agenda|calendar|calendrier|captures? d ecran|screenshots?|screen (capture|record\w*)|favoris|bookmarks?|signets|documents?|productivite|productivity|concentration|reunions?|meetings?|e ?mails?|imprimer|raccourcis clavier|clipboard|presse papiers)\b/g,
+    brands: /\b(obsidian|\w+ clipper|single ?file|google (docs|drive|keep|agenda|calendar|scholar|classroom|voice|tasks|mail)|for (drive|docs|gmail)|notion|evernote|pocket|instapaper|raindrop|todoist|trello|asana|clickup|jira|confluence|slack|zoom|webex|google meet|skype|calendly|loom|scribe|tango|onetab|workona|toby|session buddy|\w+ suspender|momentum|toggl|clockify|rescuetime|stayfocusd|forest|(block ?site|site ?block|website ?block)(er|ed)?|pomodoro|gofullpage|awesome screenshot|lightshot|fireshot|nimbus|screencastify|vidyard|acrobat|pdf|kami|docusign|print ?friendly|gmail|mailtrack|boomerang|mixmax|microsoft (365|office)|office|onenote|dropbox|save to (drive|google drive|notion|pocket|pinterest)|enregistrer dans|readwise|vimium|text blaze|zapier|power automate|speed dial|zotero|mendeley|endnote|mybib|scribbr|scopus|nearpod|edpuzzle|quizlet|kahoot|clever|classlink|equatio|remote desktop|teamviewer|ie tab|bitly|pushbullet|send to kindle|url shortener|qr codes?|codes? qr|codigos? qr|free download manager|\w*jdownloader)\b/,
+    words: /\b(onglets?|tabs?|notes?|notepad|taches?|tasks?|to ?do|agenda|calendar|calendrier|captures? d ecran|captura de pantalla|capturas? de tela|screenshots?|bildschirm\w*|screen ?(capture|record\w*|shar\w*)|record (your |the )?screen|favoris|bookmarks?|signets|marcadores|lesezeichen|documents?|productivite|productivity|productividad|produtividade|concentration|focused|reunions?|meetings?|e ?mails?|inbox|imprimer|print\w*|raccourcis clavier|clipboard|presse papiers|copy (and |or )?paste|(allow|enable|absolute|simple|super|supreme) (right click|copy)|supercopy|right click(ing)?|highlight\w*|annotat\w*|draw on|(auto|page|pages) ?(refresh|reload)\w*|refresh(es|ing)? (the |web ?)?pages?|citations?|bibliograph\w*|scholarly|research papers|teachers?|students?|classrooms?|lessons?|learning|education\w*|quiz(zes)?|equations?|dictaphone|reader|reading list|rss|feeds?|ebooks?|epub|schools?|homework|cloud storage|paint|ocr|weather|meteo|countdown|timers?|clock|planner|mind ?maps?|distract\w+|spreadsheets?|convert\w*|autofill|form filler|calculat\w*|emojis?)\b/g,
   },
   {
     id: 'cashback', color: 'ambre', glyph: 'piggy', remind: true,
-    brands: /\b(widilo|igraal|poulpeo|joko|ebuyclub|capital koala|wanteeed|honey|rakuten|shopback|shoop|topcashback|quidco|swagbucks|letyshops|coupert|cently|capital one shopping|keepa|camelizer|idealo|dealabs|fakespot|safeprice|radins|cash ?backs?|simplycodes|retailmenot)\b/,
-    words: /\b(codes? promos?|promos?|promotions?|coupons?|bons? plans?|bons? de reduction|reductions?|remises?|deals?|discounts?|vouchers?|rewards|recompenses|prix|prices?|comparateur|shopping|achats?|marchands?|soldes)\b/g,
+    brands: /\b(widilo|igraal|poulpeo|joko|ebuyclub|capital koala|wanteeed|honey|rakuten|shopback|shoop|topcashback|quidco|swagbucks|letyshops|coupert|cently|capital one shopping|keepa|camelizer|idealo|dealabs|fakespot|safeprice|radins|cash ?backs?|simplycodes|retailmenot|klarna|affirm|meliuz|slickdeals)\b/,
+    words: /\b(codes? promos?|promos?|promotions?|coupons?|cupones|cupom|cupons|gutscheine?|buoni sconto|bons? plans?|bons? de reduction|reductions?|remises?|deals?|discounts?|descuentos?|descontos?|sconti|rabatte?|vouchers?|rewards|recompenses|prix|prices?|price (track\w*|histor\w*|drops?)|comparateur|shopping|shoppers?|shop and save|online (shop|store)s?|achats?|marchands?|soldes|pay later)\b/g,
   },
   {
     id: 'writing', color: 'sarcelle', glyph: 'translate',
-    brands: /\b(deepl|google (translate|traduction)|reverso|immersive translate|mate translate|translat(e|or)|traduct(ion|eur)|grammarly|languagetool|antidote|scribens|quillbot|wordtune|merci ?app|toucan|linguee|microsoft editor|prowritingaid|language reactor|speechify|read aloud|natural ?reader)\b/,
-    words: /\b(traduire|traduction|traducteur|traduisez|translat\w+|grammaire|grammar|orthograph\w*|spelling|spell ?check\w*|correcteur|writing|redaction|ecriture|dictionnaire|dictionary|languages?|langues?|text to speech|dictee|dictation)\b/g,
+    brands: /\b(deepl|google (translate|traduction|dictionary|input tools)|reverso|immersive (translate|reader)|mate translate|translat(e|or)|traduct(ion|eur)|traductor|tradutor|traduttore|ubersetzer|grammarly|languagetool|antidote|scribens|quillbot|wordtune|merci ?app|toucan|linguee|microsoft editor|prowritingaid|language reactor|speechify|read aloud|natural ?reader|read ?write|text to speech|speech to text)\b/,
+    words: /\b(traduire|traduction|traducteur|traduisez|traducir|traduzir|tradurre|ubersetz\w*|translat\w+|grammaire|grammar|gramatica|grammatik\w*|orthograph\w*|ortografia|rechtschreib\w*|spelling|spell ?check\w*|correcteur|writing|redaction|ecriture|dictionnaire|dictionary|diccionario|dicionario|worterbuch|vocabular\w*|languages?|langues?|idiomas?|text to speech|speech to text|tts|voice (typing|recognition)|speech recognition|aloud|dyslexi\w*|dictee|dictation)\b/g,
   },
   {
     id: 'ai', color: 'violet', glyph: 'sparkle',
-    brands: /\b(chatgpt\w*|\w*gpt|openai|claude|gemini|perplexity|copilot|monica|sider|merlin|maxai|harpa|poe|mistral|le chat|deepseek|grok|notebooklm|gpt\w*|glasp|bardeen)\b/,
-    words: /\b(ai|ia|gpt|llms?|intelligence artificielle|artificial intelligence|chatbots?|prompts?)\b/g,
+    brands: /\b(chatgpt\w*|\w*gpt|openai|claude|gemini|perplexity|copilot|monica|sider|merlin|maxai|harpa|poe|mistral|le chat|deepseek|grok|notebooklm|gpt\w*|glasp|bardeen|chatgenie|aiprm)\b/,
+    words: /\b(ai|ia|ki|gpt|chat ?gpt|openai|llms?|intelligence artificielle|artificial intelligence|inteligencia artificial|chat ?bots?|copilot|prompts?)\b/g,
   },
   {
     id: 'media', color: 'rose', glyph: 'play',
-    brands: /\b(youtube|netflix|twitch|spotify|soundcloud|deezer|prime video|sponsorblock|unhook|teleparty|downloadhelper|betterttv|7tv|picture in picture|volume (master|booster)|equalizer|turn off the lights|shazam|imagus)\b/,
-    words: /\b(videos?|films?|musique|music|audio|sound|volume|streaming|subtitles?|sous titres?|playlists?|podcasts?|radio|telecharge\w*|downloader)\b/g,
+    sites: /\b(youtube|netflix|twitch|spotify|soundcloud|deezer|prime videos?|disney plus|crunchyroll|vimeo)\b/,
+    brands: /\b(sponsorblock|savefrom|unhook|teleparty|watch2gether|scener|downloadhelper|betterttv|frankerfacez|7tv|picture in picture|pip|volume (master|booster)|equalizer|turn off the lights|shazam|imagus|giphy|tineye)\b/,
+    words: /\b(videos?|films?|movies?|(watch|tv) shows|peliculas|filmes|musique|music|musica|musik|songs?|audio|sound|volume|streaming|hls|m3u8|subtitles?|sous titres?|playlists?|anime|watch\w* together|podcasts?|radio|player|reproductor|lecteur (video|audio|multimedia)|telecharge\w*|downloader|descargar?\w*|baixar|photos?|(save|download|view|find|search|reverse) (\w+ ){0,2}images?|images? (as|download\w*|search)|gifs?)\b/g,
+  },
+  {
+    id: 'social', color: 'cyan', glyph: 'chat',
+    sites: /\b(whatsapp|wa web|messenger|telegram|discord|reddit|facebook|instagram|tiktok|twitter|pinterest|snapchat|tumblr|mastodon|bluesky|vkontakte)\b/,
+    brands: /\b(line|bitmoji|social (fixer|book\w*)|premid)\b/,
+    words: /\b(social (media|networks?)|reseaux sociaux|redes sociales|redes sociais|(free|instant) messaging|messagerie|stories|reels)\b/g,
+  },
+  {
+    id: 'games', color: 'lime', glyph: 'game',
+    sites: /\b(\w*roblox\w*|steam|minecraft|fortnite|twitch drops)\b/,
+    brands: /\b(ropro|rogold|rosearcher|robox|steamdb|steamcito|flappy bird|2048|tetri\w*|pac ?man|minesweeper|bomberman|wordle|solitaire|sudoku|chess|echecs|boxel|dino|spelunky|among us|faceit|geforce|poki|krunker|beyond 20|roll20|minijuegos|shimeji)\b/,
+    words: /\b(games?|gamers?|gaming|jeux?|juegos?|jogos?|spiele?|giochi|gioco|arcade|flash (games?|player|content)|play offline|puzzles?|casse tete)\b/g,
   },
   {
     id: 'security', color: 'vert', glyph: 'key',
-    brands: /\b(bitwarden|1password|dashlane|lastpass|keeper|nordpass|proton pass|roboform|enpass|passbolt|keepass\w*|zoho vault|icloud passwords|mots de passe icloud|authenticator|authentificateur|authy|okta|zscaler|citrix|crowdstrike|malwarebytes|avast|avg|norton|mcafee|kaspersky|bitdefender|eset|sophos|web of trust|wot|netcraft|virustotal|guardio|single sign on|sso)\b/,
-    words: /\b(passwords?|mots? de passe|passkeys?|cles? d acces|2fa|mfa|otp|totp|two factor|double authentification|phishing|hameconnage|malwares?|antivirus|securite|security|coffre fort)\b/g,
+    brands: /\b(bitwarden|1password|dashlane|lastpass|keeper|nordpass|proton pass|roboform|enpass|passbolt|keepass\w*|zoho vault|icloud passwords|mots de passe icloud|authenticator|authentificateur|authy|okta|onelogin|zscaler|citrix|crowdstrike|malwarebytes|avast|avg|norton|mcafee|kaspersky|bitdefender|trafficlight|eset|sophos|withsecure|trellix|web of trust|wot|netcraft|virustotal|guardio|single sign on|sso|endpoint|bark|cryptopro|web ?signer|web pki|eid|password manager|gestor de contrasenas|gerenciador de senhas|passwort ?manager)\b/,
+    words: /\b(passwords?|mots? de passe|contrasenas?|senhas?|passwort\w*|kennwort\w*|passkeys?|cles? d acces|2fa|mfa|otp|totp|two factor|double authentification|credentials?|sign in|digital (signature|certificate|id)s?|(electronic|e) signatures?|assinatura digital|firma digital|certificad\w+ digita\w+|certificates?|smart ?cards?|phishing|hameconnage|malwares?|antivirus|securite|security|seguridad|seguranca|sicherheit|threats?|dangerous (web)?sites|safe browsing|browser safety|(internet|web|browsing|browser) (protection|safety|shield)|web threat|private and secure|coffre fort)\b/g,
   },
   {
     id: 'crypto', color: 'orange', glyph: 'bitcoin',
     brands: /\b(metamask|coinbase|rabby|trust wallet|binance|ledger|trezor|keplr|okx|tronlink|xverse|unisat|zerion|yoroi|eternl|talisman|subwallet|braavos|solflare)\b/,
-    words: /\b(crypto\w*|wallets?|portefeuilles?|bitcoin|btc|ethereum|eth|solana|web3|nfts?|blockchains?|defi|dapps?|cardano|tezos|starknet|evm)\b/g,
+    words: /\b(crypto(s|currenc\w*|monnaies?|moedas?|monedas?|wallets?)?|wallets?|portefeuilles?|bitcoin|btc|ethereum|eth|solana|web3|nfts?|blockchains?|defi|dapps?|cardano|tezos|starknet|evm)\b/g,
   },
   {
     id: 'vpn', color: 'bleu', glyph: 'globe',
     brands: /\b(vpn|\w+vpn|surfshark|windscribe|tunnelbear|hotspot shield|hola|browsec|zenmate|foxyproxy|switchyomega|warp|proxy)\b/,
-    words: /\b(proxy|proxies|socks5?|unblock|debloquer|geo ?restrict\w*|geoblocage|adresse ip|ip address|anonym\w+)\b/g,
+    words: /\b(proxy|proxies|socks5?|unblock(?!s? (the )?(right|context|copy|select|highlight|text|paste|menu|download))|debloquer (des )?sites?|desbloquear|geo ?restrict\w*|country restrictions|geoblocage|adresse ip|ip address(es)?|(hide|mask|change|spoof) (your |my )?(\w+ )?(ip|location)|censorship|anonym\w+)\b/g,
   },
   {
     id: 'dev', color: 'olive', glyph: 'code',
-    brands: /\b(react|redux|vue|vuejs|angular|svelte|apollo client|graphql|devtools|developer tools|lighthouse|wappalyzer|web developer|colorzilla|whatfont|fonts ninja|visbug|perfectpixel|page ruler|json\w*|postman|requestly|modheader|cors|cookie ?editor|editthiscookie|octotree|github|gitlab|bitbucket|tampermonkey|violentmonkey|selenium|playwright|cypress|axe|headingsmap|accessibility insights|datadog|sentry|browserstack|figma|zeplin|storybook|user ?agent|xpath|selectorshub|web vitals)\b/,
-    words: /\b(developp\w+|developers?|debug\w*|code|html|css|javascript|typescript|api|front ?end|inspect\w*|git|accessibilite|accessibility|userscripts?|regex|localhost|color picker|pipette)\b/g,
+    brands: /\b(react|redux|vue|vuejs|angular|svelte|apollo client|graphql|devtools|developer tools|lighthouse|wappalyzer|web developer|colorzilla|(color|colour|click color) ?pick\w*|eye ?dropper|what ?font|fonts? (finder|ninja|face)|visbug|perfectpixel|pixel ?ruler|page ruler|metric spy|window resizer|json\w*|xml|postman|requestly|modheader|cors|cookie ?editor|editthiscookie|clear cache|octotree|github|gitlab|bitbucket|tampermonkey|violentmonkey|greasemonkey|orangemonkey|userscripts?|selenium|playwright|cypress|axe|headingsmap|accessibility insights|datadog|sentry|dynatrace|browserstack|figma|zeplin|storybook|user ?agent|xpath|selectorshub|web vitals|web scraper|data scraper|secure shell|grepper|muzli|webrtc)\b/,
+    words: /\b(developp\w+|developers?|entwickler\w*|desarrollador\w*|desenvolvedor\w*|debug\w*|(source|open|your) code|coders?|coding|html|css|javascript|typescript|apis?|front ?end|inspect\w*|git|markdown|(accessibilite|accessibility) (test\w*|check\w*|audit\w*|issues)|wcag|user ?scripts?|regex|localhost|colou?r (pick\w*|chooser)|pipette|cookies? (editor|manager)|cookie manager|scrap(er|ing)|http headers?|measur\w+|responsive|web (elements|accessibility))\b/g,
   },
   {
     id: 'marketing', color: 'brun', glyph: 'chart',
-    brands: /\b(semrush|ahrefs|moz ?bar|seoquake|ubersuggest|keywords everywhere|keyword surfer|similarweb|detailed seo|seo|tag assistant|tag manager|google analytics|pixel helper|hotjar|hubspot|waalaxy|dux soup|kaspr|lusha|dropcontact|phantombuster|linkedin|hootsuite|builtwith|vidiq|tubebuddy|lemlist|salesforce|pipedrive)\b/,
-    words: /\b(referencement|keywords?|mots cles|backlinks?|serp|marketing|analytics|prospect\w*|leads?|crm|campagnes?|social media|reseaux sociaux|instagram|facebook|tiktok)\b/g,
+    brands: /\b(semrush|ahrefs|moz ?bar|seoquake|ubersuggest|keywords everywhere|keyword surfer|similarweb|detailed seo|seo|tag assistant|tag manager|google analytics(?! opt)|pixel helper|hotjar|hubspot|waalaxy|dux soup|kaspr|lusha|zoominfo|apollo io|dropcontact|phantombuster|linkedin|hootsuite|buffer|builtwith|vidiq|tubebuddy|social blade|lemlist|salesforce|pipedrive|helium 10|dsers|jungle scout|pendo|redirect path)\b/,
+    words: /\b(referencement|seo|keywords?|mots cles|backlinks?|serp|marketing|analytics(?! opt)|prospect\w*|leads?|crm|sales|campagnes?|campaigns?|followers|influenceurs?|influencers?|creators|merchants?|sellers?|b2b|dropship\w*|product research|social media manage\w*)\b/g,
   },
   {
     id: 'look', color: 'prune', glyph: 'palette',
-    brands: /\b(dark reader|dark mode|night eye|mode sombre|stylus|stylebot|custom cursor|infinity new tab|tabliss|bonjourr|new tab|nouvel onglet)\b/,
-    words: /\b(dark|sombre|themes?|apparence|personnalis\w+|customi[sz]\w+|curseurs?|cursors?|fonds? d ecran|wallpapers?|polices?|fonts?|emojis?|night|luminosite|brightness)\b/g,
+    brands: /\b(dark reader|dark (mode|theme)|night (eye|theme)|mode sombre|modo oscuro|modo escuro|stylus|stylish|stylebot|(custom|cute) cursors?|infinity new tab|tabliss|bonjourr|new tab|nouvel onglet|high contrast|homepage)\b/,
+    words: /\b(dark|sombre|oscuro|escuro|dunkel\w*|themes?|temas?|apparence|personnalis\w+|personaliz\w+|customi[sz]\w+|curseurs?|cursors?|fonds? d ecran|wallpapers?|polices?|fonts?|night|luminosite|brightness|invert\w*|home ?page|start page|page d accueil|new tab|nouvel onglet|nueva pestana|nova aba|neuer tab|contrast)\b/g,
   },
   {
     id: 'other', color: 'ardoise', glyph: 'puzzle',
   },
 ];
 
-export const COLORS = ['rouge', 'orange', 'ambre', 'olive', 'vert', 'sarcelle', 'bleu', 'indigo', 'violet', 'prune', 'rose', 'brun', 'ardoise'];
+export const COLORS = ['rouge', 'orange', 'ambre', 'olive', 'lime', 'vert', 'sarcelle', 'cyan', 'bleu', 'indigo', 'violet', 'prune', 'rose', 'brun', 'ardoise'];
 
 // These groups work without you thinking about them: do not ask if they are still useful.
 export const QUIET = new Set(['adblock', 'vpn', 'security', 'look']);
 
+// Replaces idle tabs with a page of its own, sometimes dozens of them. Turning it off closes them all.
+const SLEEP = /\b(suspen\w*|hibernat\w*)\b/;
+const TABS = /\b(tabs?|onglets?)\b/;
+const ASLEEP = /\b(tabs? (asleep|to sleep)|sleeping tabs?|onglets? en veille|veille d\w+ onglets?)\b/;
+export function keepsTabs(ext) {
+  const name = normalize(ext.real || ext.name);
+  const all = `${name} ${normalize(ext.description)}`;
+  return /\bsuspend/.test(name) || (SLEEP.test(all) && TABS.test(all)) || ASLEEP.test(all);
+}
+
 // With equal scores, the most telling one wins.
-const PRIORITY = ['vpn', 'adblock', 'security', 'cashback', 'crypto', 'ai', 'writing', 'marketing', 'dev', 'media', 'look', 'productivity'];
+const PRIORITY = ['vpn', 'adblock', 'security', 'cashback', 'crypto', 'ai', 'writing', 'marketing', 'games', 'dev', 'media', 'social', 'look', 'productivity'];
 
 export function classify(ext) {
   const name = normalize(`${ext.real || ext.name} ${ext.shortName && ext.shortName !== ext.name ? ext.shortName : ''}`);
@@ -99,6 +124,7 @@ export function classify(ext) {
   for (const id of PRIORITY) {
     const cat = CATEGORIES.find((c) => c.id === id);
     let score = cat.brands.test(name) ? 12 : 0;
+    if (cat.sites) score += cat.sites.test(name) ? 7 : cat.sites.test(desc) ? 2 : 0;
     const inName = new Set(name.match(cat.words) || []).size;
     const inDesc = new Set(desc.match(cat.words) || []).size;
     if (inName) score += 4 + Math.min(inName, 3);

@@ -6,7 +6,7 @@ import { named } from './lang.js';
 // Ready to use, with nothing to set: the usual state, except for a few groups.
 // on: one extension of the group must run. off: none. keep: everything goes off, except these groups.
 export const READY = {
-  work: { glyph: 'briefcase', off: ['cashback', 'media', 'crypto'] },
+  work: { glyph: 'briefcase', off: ['cashback', 'media', 'social', 'games', 'crypto'] },
   shopping: { glyph: 'bag', on: ['cashback'], off: ['adblock'] },
   eco: { glyph: 'leaf', keep: ['adblock', 'vpn', 'security'] },
 };

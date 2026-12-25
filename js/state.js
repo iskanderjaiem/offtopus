@@ -1,16 +1,18 @@
 // The state on screen and everything you can do. Views only read S and call these functions.
 
-import { COLORS, headOf, normalize } from './classify.js';
+import { COLORS, headOf, keepsTabs, normalize } from './classify.js';
 import { buildCatalog, parse, plan } from './commands.js';
 import { insights } from './insights.js';
-import { apply, armTimers, markNews, undo } from './actions.js';
+import { armTimers, markNews } from './actions.js';
 import { freeMemory, wait } from './measure.js';
 import { hostOf, isOn } from './cart.js';
+import { resume, worthAsking } from './declutter.js';
 import { ENOUGH, forget, learn, recent } from './habits.js';
 import { L } from './lang.js';
 import { READY, changed, glyphFor, listModes, stateOf, useful } from './modes.js';
-import { everywhere } from './rights.js';
-import { arrange, backUp, bare, expand, firstLocks, listExtensions, load, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
+import { everywhere, waiting } from './rights.js';
+import { SORTING, arrange, backUp, bare, catchUp, expand, firstLocks, listExtensions, load, lockSleepers, lockedIn, placesOf, restore, restoreFromSync, snapshot, update, wishes } from './store.js';
+import { tabsOfOthers } from './tabs.js';
 import { report, ruled, whoIn } from './words.js';
 
 const DAY = 86400000;
@@ -19,9 +21,9 @@ export const IS_POPUP = (chrome.extension.getViews?.({ type: 'popup' }) || []).i
 
 export const S = {
   exts: [], byId: new Map(), groups: [], locked: new Set(), costs: {}, page: null, changes: {}, minuteries: {}, timers: {},
-  memory: {}, sites: {}, held: {}, shops: {}, dismissed: {}, settings: {}, since: 0, modes: null, mode: null, nicks: {}, fresh: {}, alerts: {}, habits: {}, wins: 0,
+  memory: {}, sites: {}, held: {}, shops: {}, dismissed: {}, settings: {}, since: 0, modes: null, mode: null, nicks: {}, fresh: {}, alerts: {}, habits: {}, wins: 0, newcomers: {}, invited: 0, tips: 0,
   view: 'home', query: '', open: null, voice: null, toast: null, menu: null, drag: null, renaming: null,
-  weighing: null, hunt: null, cart: null, tab: null, lost: 0, advice: null, ready: false,
+  weighing: null, hunt: null, cart: null, clear: null, halfway: null, tab: null, lost: 0, advice: null, ready: false,
 };
 
 let paint = () => {};
@@ -43,15 +45,19 @@ const tell = (type, message = {}) => chrome.runtime.sendMessage({ type, ...messa
 export async function refresh() {
   let [saved, exts, { hunt }] = await Promise.all([load(), listExtensions(), chrome.storage.session.get({ hunt: null })]);
   if (!saved.groups && await restoreFromSync()) saved = await load();
-  const groups = arrange(saved.groups, exts, saved.homes);
-  const locked = saved.locked || firstLocks(groups);
-  if (JSON.stringify(groups) !== JSON.stringify(saved.groups) || !saved.locked) {
-    await chrome.storage.local.set({ groups, locked });
+  let groups = arrange(saved.groups, exts, saved.homes);
+  const late = saved.groups && saved.sorting < SORTING;
+  if (late) groups = catchUp(groups, exts);
+  // The service worker can protect an extension at the same moment: they take turns.
+  const locked = !saved.locked ? await update('locked', (l) => l || firstLocks(groups, exts)) : late ? await lockSleepers(exts) : saved.locked;
+  if (late || JSON.stringify(groups) !== JSON.stringify(saved.groups)) {
+    await chrome.storage.local.set({ groups, sorting: SORTING, ...(late ? { homes: placesOf(groups, saved.homes) } : {}) });
     if (!saved.groups) tell('modes'); // the icon's menu was waiting for them
   }
   // Paused for a weighing or a question, an extension still shows as on. Not the culprit.
   const shown = exts.map((e) => (saved.paused.includes(e.id) && hunt?.stage !== 'guilty' ? { ...e, enabled: true } : e));
-  set({ ...saved, exts: shown, byId: new Map(shown.map((e) => [e.id, e])), groups, locked: new Set(Object.keys(locked)), ready: true });
+  set({ ...saved, exts: shown, byId: new Map(shown.map((e) => [e.id, e])), groups, locked: new Set(lockedIn(locked)), ready: true });
+  if (S.clear?.ids) trimClear();
 }
 
 export const allAdvice = () => insights({ ...S, now: Date.now(), groupOf: (id) => groupOf(id)?.id, unusedDays: S.settings.unusedDays });
@@ -59,13 +65,13 @@ export const allAdvice = () => insights({ ...S, now: Date.now(), groupOf: (id) =
 // Message at the bottom
 
 let toastTimer;
-export function toast(text, actions = []) {
-  set({ toast: { text, actions } });
+export function toast(text, actions = [], time = 7000) {
+  set({ toast: { text, actions, time } });
   holdToast(false);
 }
 export function holdToast(hold) {
   clearTimeout(toastTimer);
-  if (!hold) toastTimer = setTimeout(() => set({ toast: null }), 7000);
+  if (!hold) toastTimer = setTimeout(() => set({ toast: null }), S.toast?.time);
 }
 
 export const onSite = () => IS_POPUP && /^https?:/.test(S.tab?.url || '');
@@ -73,13 +79,17 @@ const reloadPage = () => ({ label: L.reload, run: () => { chrome.tabs.reload(S.t
 export const offerReload = (text = L.report.lit) => toast(text, [reloadPage()]);
 const takeBack = (run) => ({ label: L.undo, run: () => { set({ toast: null }); run(); } });
 
-export async function run(steps, unknown = [], byHand = true) {
+// force: even if sleeping tabs are lost.
+export async function run(steps, unknown = [], byHand = true, force = false) {
   const cuts = steps.some((s) => !s.on && !s.delay && s.ids.length);
   // Turning off what a site had paused means you no longer want it to come back by itself.
   const over = steps.filter((s) => !s.on && !s.delay).flatMap((s) => (s.all ? S.exts.map((e) => e.id) : s.targets.flatMap(itemsOf))).filter((id) => S.held[id] === 'off');
   if (over.length) await update('held', (h) => { over.forEach((id) => { delete h[id]; }); return h; });
   const before = cuts ? await freeMemory() : 0;
-  const result = await apply(steps, { groups: S.groups, minuteries: S.minuteries });
+  // Chrome only shows its window about new permissions after a click here.
+  for (const id of steps.filter((s) => s.on && !s.delay).flatMap((s) => s.ids)) if (waiting(S.byId.get(id))) await chrome.management.setEnabled(id, true).catch(() => {});
+  // The service worker does the rest: if the open tab closes, the popup goes with it.
+  const result = await tell('apply', { steps, force });
   await refresh();
   const habit = byHand ? await learnFrom(steps, result) : null;
   const actions = [];
@@ -88,18 +98,31 @@ export async function run(steps, unknown = [], byHand = true) {
     else if (onSite()) actions.push(reloadPage());
     // Turned on or off while on a site: the right time to offer the rule.
     const [only] = steps;
-    if (habit) actions.push({ label: L.site.here, run: () => adopt(habit) });
+    const mode = S.mode && modeChanged() && allModes().find((m) => m.id === S.mode.id);
+    if (mode) actions.push({ label: L.mode.keepIn(mode.name), run: keepChanges });
+    else if (habit) actions.push({ label: L.site.here, run: () => adopt(habit) });
     else if (onSite() && steps.length === 1 && !only.minutes && only.targets?.length === 1 && ruleHere(keysOf(only)[0]) !== (only.on ? 'on' : 'off')) {
       actions.push({ label: L.site.here, run: () => pin([{ site: siteHere(), keys: keysOf(only), names: whoIn(only) }]) });
     }
     actions.push({ label: L.undo, run: undoLast });
   }
-  const text = [report(steps, result, S.byId, unknown), await missed(steps)].filter(Boolean).join('. ');
-  toast(text, actions);
+  const { spared } = result;
+  if (spared.length) actions.push({ label: L.tabs.anyway, run: () => run(order('off', { targets: asTargets(spared) }), [], false, true) });
+  const told = steps.map((s) => ({ ...s, ids: s.ids.filter((id) => !spared.includes(id)) })).filter((s, i) => s.ids.length || !steps[i].ids.length);
+  const text = report(told, result, S.byId, unknown);
+  const more = say(tabsText(result), await missed(steps));
+  toast(say(text, more), actions);
   if (habit) set({ advice: { ...habit, late: true } });
-  if (cuts && result.done.length) countRelief(before, text, actions);
+  if (cuts && result.done.length) countRelief(before, text, more, actions);
   return result;
 }
+
+const say = (...parts) => parts.filter(Boolean).join('. ');
+// What happened to the tabs of the extensions that were just turned off.
+const tabsText = ({ closed = 0, spared = [], off = 0, done = [] }) => say(
+  closed && L.tabs.closed(closed, (off || done.filter((d) => !d.on).length) > 1),
+  spared.length && L.tabs.spared(L.listOf(spared.map((id) => headOf(S.byId.get(id)?.name || '')))),
+);
 
 // The same change, made several times on the same site: it may as well be a rule
 
@@ -158,10 +181,10 @@ export async function sawNews() {
 }
 
 // Turning off frees memory: measure it, and say it.
-async function countRelief(before, text, actions) {
+async function countRelief(before, text, more, actions) {
   await wait(1100);
   const mb = Math.round(await freeMemory(3) - before);
-  if (mb >= 10 && S.toast?.text === text) toast(L.report.freed(text, mb), actions);
+  if (mb >= 10 && S.toast?.text === say(text, more)) toast(say(L.report.freed(text, mb), more), actions);
 }
 
 // Turning off applies to every tab: if one of them needed it, say so.
@@ -177,7 +200,7 @@ export async function undoLast() {
   if (gesture && Date.now() - gesture.at < 60000) await update('habits', () => gesture.before);
   gesture = null;
   if (S.advice?.late) set({ advice: null });
-  const back = await undo();
+  const { back } = await tell('undo');
   await refresh();
   tell('modes');
   toast(back ? L.report.undone : L.report.nothing, back && onSite() ? [reloadPage()] : []);
@@ -220,9 +243,15 @@ export const flipExtension = (e) => run(order(e.enabled ? 'off' : 'on', { target
 // Following a tip from Offtopus: it says nothing about the open site.
 export const turnOff = (ids) => run(order('off', { targets: asTargets(ids) }), [], false);
 
+// What the switch of a group is about to do. When only protected extensions are still on, there is
+// nothing left to turn off: it turns the others back on.
+export function turnsOff(g) {
+  const exts = g.items.map((id) => S.byId.get(id)).filter(Boolean);
+  return exts.some((e) => e.enabled && !S.locked.has(e.id) && e.mayDisable) || exts.every((e) => e.enabled);
+}
 export function flipGroup(g) {
-  const on = g.items.some((id) => S.byId.get(id)?.enabled);
-  return run(order(on ? 'off' : 'on', { targets: [{ type: 'group', id: g.id, label: g.name }], restore: !on }));
+  const off = turnsOff(g);
+  return run(order(off ? 'off' : 'on', { targets: [{ type: 'group', id: g.id, label: g.name }], restore: !off }));
 }
 
 // “Turn everything off” becomes “Turn everything back on” as long as nothing was turned on since.
@@ -234,8 +263,9 @@ export const flipAll = () => run(order(everythingOff() ? 'on' : 'off', { all: tr
 
 // Weighing
 
-// A VPN that goes off for a second is a lost connection: only weigh VPNs on request.
-export const weighable = () => S.exts.filter((e) => e.enabled && e.mayDisable && !S.locked.has(e.id) && groupOf(e.id)?.id !== 'vpn')
+// A VPN that goes off for a second is a lost connection: only weigh VPNs on request. And never weigh an
+// extension that keeps tabs asleep.
+export const weighable = () => S.exts.filter((e) => e.enabled && e.mayDisable && !S.locked.has(e.id) && !keepsTabs(e) && groupOf(e.id)?.id !== 'vpn')
   .sort((a, b) => everywhere(b) - everywhere(a));
 
 export async function startWeighing(ids = weighable().map((e) => e.id)) {
@@ -251,8 +281,7 @@ export const stopWeighing = () => chrome.runtime.sendMessage({ type: 'stop' });
 
 export async function saveGroups(groups) {
   set({ groups });
-  const homes = { ...S.homes, ...Object.fromEntries(groups.flatMap((g) => g.items.map((id) => [id, g.id]))) };
-  await chrome.storage.local.set({ groups, homes });
+  await chrome.storage.local.set({ groups, homes: placesOf(groups, S.homes) });
   if (Object.keys(S.sites).length) chrome.runtime.sendMessage({ type: 'sites' });
   await backUp();
 }
@@ -294,8 +323,8 @@ export async function rename(id, name) {
 }
 
 export async function protect(id) {
-  const locked = await update('locked', (l) => { const next = l || {}; if (next[id]) delete next[id]; else next[id] = true; return next; });
-  set({ locked: new Set(Object.keys(locked)) });
+  const locked = await update('locked', (l) => { const next = l || {}; next[id] = !next[id]; return next; });
+  set({ locked: new Set(lockedIn(locked)) });
   await backUp();
 }
 
@@ -315,8 +344,8 @@ export async function switchMode(id, minutes = 0) {
   if (done.on + done.off && onSite()) { if (S.settings.autoReload) chrome.tabs.reload(S.tab.id); else actions.push(reloadPage()); }
   if (done.name || done.left) actions.push({ label: L.undo, run: undoLast });
   const text = done.name ? L.mode.entered(done.name, done.on, done.off) : done.left ? L.mode.left(done.left) : L.report.nothing;
-  toast(text, actions);
-  if (done.off) countRelief(before, text, actions);
+  toast(say(text, tabsText(done)), actions);
+  if (done.off) countRelief(before, text, tabsText(done), actions);
 }
 export const flipMode = (m) => switchMode(S.mode?.id === m.id ? null : m.id);
 
@@ -329,14 +358,19 @@ async function saveModes(modes, mode = S.mode) {
 }
 const editMode = (id, patch, mode) => saveModes(allModes().map((m) => (m.id === id ? { ...m, ...patch } : m)), mode);
 
-// A new mode remembers what is on now, and you are already in it.
+// A new mode remembers what is on now, and you are already in it. Say so: the button does not show it.
 export async function addMode(name = '') {
   const now = stateOf(S.exts, S.held);
   const id = `m${Date.now().toString(36)}`;
   await saveModes([...allModes(), { id, name: name || L.mode.fresh, glyph: glyphFor(normalize(name)), ...now }], { id, before: S.mode?.before || now, want: now, until: 0 });
-  if (name) toast(L.mode.created(name)); else set({ renaming: id });
+  if (name) { toast(L.mode.created(name)); return; }
+  set({ renaming: id });
+  toast(L.mode.remembers(now.on.length), [], 12000);
 }
-export const renameMode = (m, name) => editMode(m.id, { name, glyph: m.auto ? m.glyph : glyphFor(normalize(name)) });
+export async function renameMode(m, name) {
+  await editMode(m.id, { name, glyph: m.auto ? m.glyph : glyphFor(normalize(name)) });
+  if (m.name === L.mode.fresh) toast(L.mode.created(name));
+}
 export const setHours = (id, hours) => editMode(id, { hours });
 
 // The current mode remembers what changed since you entered it.
@@ -361,6 +395,82 @@ export function describeMode(m) {
   const off = S.groups.filter((g) => READY[m.id].off?.includes(g.id) && g.items.length).map((g) => g.name);
   return m.id === 'eco' ? L.mode.presets.eco : L.mode.presets[m.id](off.join(', '));
 }
+
+// The clear-out: nothing changes before the end, and it can be left at any time.
+
+export const clearCount = () => worthAsking(S).length;
+export async function openClear() {
+  const ids = worthAsking(S);
+  if (S.advice?.kind === 'clear') set({ advice: null });
+  if (!ids.length) { forgetAnswers(); toast(L.clear.nothing); return; }
+  set({ view: 'clear', clear: resume(ids, S.halfway || {}), query: '', menu: null, toast: null });
+}
+export function answerClear(choice) {
+  const { ids, at, answers, busy } = S.clear;
+  if (busy) return;
+  const next = { ids, at: Math.min(at + 1, ids.length - 1), answers: { ...answers, [ids[at]]: choice } };
+  chrome.storage.session.set({ clear: { answers: next.answers } });
+  set({ clear: next, halfway: next.answers });
+  if (at + 1 === ids.length) finishClear();
+}
+export const backClear = () => set({ clear: { ...S.clear, at: Math.max(0, S.clear.at - 1) } });
+export function leaveClear() {
+  set({ view: 'home', clear: null });
+  if (S.halfway) toast(L.clear.paused, [{ label: L.clear.resume, run: openClear }]);
+}
+function forgetAnswers() {
+  chrome.storage.session.remove('clear');
+  S.halfway = null;
+}
+export function dropClear() {
+  forgetAnswers();
+  return dismiss('clear', 36500);
+}
+// Turned off or uninstalled from elsewhere in the meantime: no question about it any more.
+function trimClear() {
+  const { ids, answers, busy } = S.clear;
+  const left = ids.filter((id) => S.byId.get(id)?.enabled);
+  if (busy || left.length === ids.length) return;
+  if (left.length) set({ clear: resume(left, answers) }); else { forgetAnswers(); leaveClear(); }
+}
+
+export async function finishClear() {
+  if (S.clear.busy) return;
+  const { ids, answers } = S.clear;
+  set({ clear: { ...S.clear, busy: true } });
+  const done = await tell('clear', { ids, answers });
+  if (done.busy) { set({ clear: { ids, answers, at: S.clear.at } }); toast(L.mode.busy); return; }
+  S.halfway = null;
+  await refresh();
+  set({ clear: { done } });
+  await backUp();
+}
+export function closeClear() {
+  chrome.storage.session.remove('clear');
+  set({ view: 'home', clear: null });
+}
+export async function reviveClear() {
+  closeClear();
+  await undoLast();
+  await backUp();
+}
+// Ctrl+Z: the previous question, or everything back once it is over.
+export function undoClear() {
+  const { done } = S.clear;
+  if (!done) backClear(); else if (done.before !== done.after) reviveClear();
+}
+// Chrome's window can close the popup: write down where we were, to come back to the list.
+export async function uninstallAfter(id) {
+  await chrome.storage.session.set({ clear: { done: S.clear.done, at: Date.now() } });
+  await uninstall(id);
+}
+
+// Installed lately: do you need it all the time?
+export const forgetNewcomer = async (id) => set({ advice: null, newcomers: await update('newcomers', (all) => { delete all[id]; return all; }) });
+
+// The hint about dragging, shown a few times and never again once you have done it.
+export const TIPS = 3;
+export const sawTip = (n = S.tips + 1) => { S.tips = n; chrome.storage.local.set({ tips: n }); };
 
 // Hunt: which extension breaks this page?
 
@@ -512,6 +622,7 @@ export const openShortcuts = () => open('chrome://extensions/shortcuts');
 export const openMicSettings = () => open(`chrome://settings/content/siteDetails?site=${encodeURIComponent(`chrome-extension://${chrome.runtime.id}/`)}`);
 export const openReviews = () => open(`https://chromewebstore.google.com/detail/${chrome.runtime.id}/reviews`);
 export const openFull = (at) => { open(`app.html${typeof at === 'string' ? at : ''}`); if (IS_POPUP) window.close(); };
-export async function uninstall(id) {
+export async function uninstall(id, sure = false) {
+  if (!sure && keepsTabs(S.byId.get(id)) && await tabsOfOthers()) { toast(L.tabs.leaving, [{ label: L.tabs.leaveAnyway, run: () => uninstall(id, true) }]); return; }
   try { await chrome.management.uninstall(id, { showConfirmDialog: true }); await refresh(); } catch { /* refused in Chrome's window */ }
 }

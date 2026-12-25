@@ -3,7 +3,8 @@
 // Everything is written in the session: the service worker can fall asleep between two questions. If
 // Chrome closes, the session disappears and the paused extensions are turned back on at startup.
 
-import { setPaused, show } from './actions.js';
+import { giveBack, pausedTabs, setPaused, show } from './actions.js';
+import { keepsTabs } from './classify.js';
 import { answer, begin, questionsLeft, suspicion, touches } from './hunt.js';
 import { L } from './lang.js';
 import { reload, wait } from './measure.js';
@@ -25,7 +26,8 @@ export async function startHunt({ tabId, host, ids }) {
   const home = new Map(saved.groups.flatMap((g) => g.items.map((id) => [id, g.id])));
   const running = exts.filter((e) => e.enabled && e.mayDisable);
   const warnings = await Promise.all(running.map((e) => chrome.management.getPermissionWarningsById(e.id).catch(() => ['?'])));
-  const able = running.filter((_, i) => touches(warnings[i], host));
+  // Pausing an extension that keeps tabs asleep would close them.
+  const able = running.filter((e, i) => touches(warnings[i], host) && !keepsTabs(e));
   // A VPN or a protected extension is not turned off without asking.
   const careful = (e) => saved.locked?.[e.id] || home.get(e.id) === 'vpn';
   const suspects = able.filter((e) => (ids ? ids.includes(e.id) : !careful(e)));
@@ -61,6 +63,7 @@ async function proceed(h) {
 // All back on, except the culprit if there is one: the popup gives the verdict.
 async function conclude(h) {
   await badge('');
+  await giveBack(await pausedTabs(h.off));
   if (h.stage === 'guilty') await update('wins', (n) => n + 1);
   if (!(await show())) await badge('!');
 }
@@ -72,8 +75,8 @@ export async function hear(works) {
   await proceed(answer(h, works));
 }
 
-// Gives control back. keepOff: the culprit stays off.
-export async function endHunt({ keepOff = false, reloadPage = false } = {}) {
+// Gives control back. keepOff: the culprit stays off. verdict: the popup is open and still has work to do.
+export async function endHunt({ keepOff = false, reloadPage = false, verdict = false } = {}) {
   const h = await currentHunt();
   if (!h) return;
   if (keepOff) {
@@ -87,6 +90,8 @@ export async function endHunt({ keepOff = false, reloadPage = false } = {}) {
   await chrome.alarms.clear('hunt');
   await badge('');
   if (reloadPage) await chrome.tabs.reload(h.tabId).catch(() => {});
+  const tabs = await pausedTabs();
+  if (!verdict) await giveBack(tabs, L.hunt.stopped);
 }
 
 // The tab was closed, or the question was left unanswered: everything goes back on. If Chrome stopped

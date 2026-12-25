@@ -32,7 +32,7 @@ globalThis.chrome = {
   storage: { local: area(), sync: area(), session: area() },
 };
 Object.defineProperty(globalThis, 'navigator', { value: { locks: { request: async (_n, f) => f() } }, configurable: true });
-const { arrange, backUp, load, restore, restoreFromSync, snapshot, expand } = await import('../js/store.js');
+const { SORTING, arrange, backUp, catchUp, expand, firstLocks, load, lockSleepers, lockedIn, placesOf, restore, restoreFromSync, snapshot } = await import('../js/store.js');
 let n = 0;
 const ok = async (name, f) => {
   try {
@@ -134,5 +134,40 @@ for (const [name, c] of Object.entries({
       assert.equal(typeof s.settings.unusedDays, 'number');
     } else assert.equal(JSON.stringify(chrome.storage.local.d), before);
   });
-console.log(`${n} of 11 correct`);
-if (n !== 11) process.exitCode = 1;
+// An update of Offtopus that knows more extensions
+const app = (id, name, description = '') => ({ id, name, description, type: 'extension', enabled: true, mayDisable: true });
+const older = [app('chat', 'WhatsApp Web Plus'), app('dino', 'Dino Game'), app('mine', 'Reddit Enhancement Suite'), app('odd', 'Thingamajig')];
+const former = arrange(null, []).filter((g) => !['social', 'games'].includes(g.id));
+former.find((g) => g.id === 'other').items = ['chat', 'dino', 'odd'];
+former.find((g) => g.id === 'productivity').items = ['mine'];
+await ok('new groups after an update: only what was in “Other” moves', () => {
+  const next = catchUp(former, older);
+  const where = Object.fromEntries(next.flatMap((g) => g.items.map((id) => [id, g.id])));
+  assert.deepEqual(where, { chat: 'social', dino: 'games', mine: 'productivity', odd: 'other' });
+  const order = next.map((g) => g.id);
+  assert.deepEqual(order.slice(order.indexOf('media'), order.indexOf('media') + 3), ['media', 'social', 'games']);
+  assert.equal(former.length + 2, next.length);
+  assert.deepEqual(placesOf(next, { chat: 'other', gone: 'dev' }), { ...where, gone: 'dev' });
+});
+await ok('the catch-up happens once, on every computer', async () => {
+  await chrome.storage.local.set({ groups: former, sorting: SORTING });
+  assert.equal((await snapshot()).sorting, SORTING);
+  await restore({ offtopus: 1, groups: former });
+  assert.equal((await load()).sorting, 0);
+});
+
+const sleeper = app('zzz', 'Sleepy Tabs', 'Puts your idle tabs to sleep');
+await ok('protected at first: passwords, and tabs put to sleep', () => {
+  const list = [app('vault', 'Bitwarden Password Manager'), sleeper, app('chat', 'WhatsApp Web Plus')];
+  assert.deepEqual(firstLocks(arrange(null, list), list), { vault: true, zzz: true });
+});
+await ok('a protection you removed does not come back', async () => {
+  await chrome.storage.local.set({ locked: { a: true } });
+  await lockSleepers([sleeper]);
+  assert.deepEqual(lockedIn((await load()).locked), ['a', 'zzz']);
+  await chrome.storage.local.set({ locked: { a: true, zzz: false } });
+  await lockSleepers([sleeper]);
+  assert.deepEqual(lockedIn((await load()).locked), ['a']);
+});
+console.log(`${n} of 15 correct`);
+if (n !== 15) process.exitCode = 1;

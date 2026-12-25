@@ -252,7 +252,7 @@ export function plan(cmd, { exts, groups, locked, memory }) {
       if (back.length) ids = back;
     }
     ids = [...new Set(ids)].filter((id) => byId.has(id) && !spared.has(id));
-    const step = { on: c.verb === 'on', ids: [], locked: [], fixed: [], minutes: c.minutes, delay: c.delay, targets: c.targets, all: c.all, except: c.except, place: c.place, only: c.only, lasting: c.lasting };
+    const step = { on: c.verb === 'on', ids: [], locked: [], fixed: [], minutes: c.minutes, delay: c.delay, targets: c.targets, all: c.all, except: c.except, place: c.place, only: c.only, lasting: c.lasting, restore: c.restore };
     for (const id of ids) {
       const e = byId.get(id);
       if (state.get(id) === step.on) continue;

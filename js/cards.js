@@ -4,7 +4,8 @@
 import { html } from '../lib/preact.js';
 import { headOf } from './classify.js';
 import { L } from './lang.js';
-import { S, adopt, agree, allAdvice, allow, dismiss, groupOf, habitHere, openDetails, openReviews, set, setMinuterie, toast, trust, turnOff, uninstall } from './state.js';
+import { MANY } from './declutter.js';
+import { S, adopt, agree, allAdvice, allow, clearCount, dismiss, dropClear, forgetNewcomer, groupOf, habitHere, openClear, openDetails, openReviews, saveSettings, set, setMinuterie, toast, trust, turnOff, uninstall } from './state.js';
 import { NOTICEABLE, SLOW } from './insights.js';
 import { Icon } from './parts.js';
 import { everywhere, rightsOf, waiting } from './rights.js';
@@ -47,7 +48,24 @@ function news() {
 export const isNews = (a) => ['gained', 'asks', 'habit'].includes(a?.kind);
 const andNext = (act) => async () => { await act(); set({ advice: news() }); };
 
+// Installed lately. Only if you asked to be asked.
+function newcomer() {
+  const e = S.settings.newcomers && S.exts.find((x) => S.newcomers[x.id] && x.enabled && x.mayDisable);
+  return e ? { kind: 'newcomer', key: `newcomer:${e.id}`, ids: [e.id] } : null;
+}
+
 const CARDS = {
+  newcomer: ({ ids: [id] }) => {
+    const done = () => forgetNewcomer(id);
+    const now = async () => { await done(); await hourly(id)(); };
+    const stop = async () => { await saveSettings({ newcomers: false }); await done(); };
+    return { icon: 'puzzle', title: L.card.newcomer(nameOf(id)), text: L.card.newcomerText(groupOf(id)?.name, everywhere(S.byId.get(id))), shut: done, actions: [{ label: L.card.always, main: true, run: done }, { label: L.clear.some, run: now }, { label: L.card.stopAsking, run: stop }] };
+  },
+  clear: () => ({
+    icon: 'broom', shut: dropClear,
+    ...(S.halfway ? { title: L.clear.paused, text: L.clear.halfway(Object.keys(S.halfway).length) } : { title: L.clear.offer(S.exts.filter((e) => e.enabled).length), text: L.clear.offerText(clearCount()) }),
+    actions: [{ label: S.halfway ? L.clear.resume : L.clear.start, main: true, run: openClear }, { label: L.card.thanks, run: dropClear }],
+  }),
   gained: ({ ids: [id], added, at }) => {
     const can = added.map((r) => L.rights[r](everywhere(S.byId.get(id))));
     const cutIt = andNext(async () => { await trust(id); await turnOff([id]); });
@@ -65,11 +83,17 @@ const CARDS = {
 
 // Chosen on opening: no second tip as soon as the first one is settled.
 export function pickAdvice() {
-  const urgent = news() || habitHere();
+  const urgent = news() || habitHere() || newcomer();
   if (urgent) return urgent;
   const shopping = S.groups.some((g) => g.remind && g.items.length);
   const [first] = allAdvice();
   if (first?.kind === 'heavy') return first;
+  // Suggested for two weeks, once and for all. No answer means no.
+  const asked = S.invited || Date.now();
+  if (S.halfway || (clearCount() >= MANY && !(S.dismissed.clear > Date.now()) && Date.now() - asked < 14 * 86400000)) {
+    if (!S.invited) chrome.storage.local.set({ invited: asked });
+    return { kind: 'clear', key: 'clear' };
+  }
   if (shopping && !S.settings.remind && (S.dismissed.remind || 0) < Date.now() && Object.keys(S.costs).length) return { kind: 'remind', key: 'remind' };
   if (first) return first;
   // Only once, after several good turns, and only if the extension comes from the Store.
@@ -84,6 +108,6 @@ export function Card({ a }) {
     <span class="card-icon"><${Icon} name=${icon} size=${22}/></span>
     <div class="card-body"><div><h2>${title}</h2><p>${text}</p></div>
       <div class="choices">${actions.map((c) => html`<button type="button" key=${c.label} class=${c.main ? 'main' : ''} onClick=${c.run}>${c.label}</button>`)}</div></div>
-    <button type="button" class="quiet shut" aria-label=${L.later} title=${L.later} onClick=${shut}><${Icon} name="close" size=${13}/></button>
+    <button type="button" class="quiet shut" aria-label=${a.kind === 'clear' ? L.close : L.later} title=${a.kind === 'clear' ? L.close : L.later} onClick=${shut}><${Icon} name="close" size=${13}/></button>
   </aside>`;
 }

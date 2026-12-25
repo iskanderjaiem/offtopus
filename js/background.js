@@ -1,17 +1,18 @@
 // Asleep almost all the time. No code in the pages, no loop.
 // Wakes up for a click, a timer, a requested measurement or the address of a cart.
 
-import { headOf } from './classify.js';
+import { QUIET, classify, headOf, keepsTabs } from './classify.js';
 import { CART_URL, hostOf, isOn, offer, shopOf, stageOf } from './cart.js';
 import { insights } from './insights.js';
-import { apply, armTimers, flip, mark, markNews, setPaused, show } from './actions.js';
+import { apply, armTimers, flip, giveBack, mark, markNews, pausedTabs, setPaused, show, undo } from './actions.js';
+import { clearOut } from './declutter-run.js';
 import { prune } from './habits.js';
 import { checkHunt, currentHunt, endHunt, hear, startHunt } from './hunt-run.js';
 import { L } from './lang.js';
 import { findSlow, reloadAndRead, sum, wait, weigh } from './measure.js';
 import { enterMode, flash, nextMode, refreshModes, runClock } from './modes-run.js';
 import { gained, noteOf } from './rights.js';
-import { backUp, bare, listExtensions, load, rules, update, watchedIn, wishes } from './store.js';
+import { backUp, bare, listExtensions, load, lockSleepers, lockedIn, rules, update, watchedIn, wishes } from './store.js';
 import { ruled } from './words.js';
 
 const DAY = 86400000;
@@ -29,7 +30,9 @@ async function start() {
   await refreshModes();
   await runClock();
   await markNews();
-  await watchRights(await listExtensions());
+  const exts = await listExtensions();
+  await lockSleepers(exts);
+  await watchRights(exts);
 }
 chrome.runtime.onInstalled.addListener(start);
 chrome.runtime.onStartup.addListener(start);
@@ -53,7 +56,7 @@ async function runTimers() {
 
 // When the service worker wakes up, no weighing is in progress: if extensions are still paused and
 // no hunt is open, the last weighing was interrupted.
-load().then(async ({ paused }) => { if (paused.length && !(await busy())) await setPaused([]); });
+load().then(async ({ paused }) => { if (paused.length && !(await busy())) { await setPaused([]); await giveBack(await pausedTabs()); } });
 
 async function diagnose({ ids, tabId, host }) {
   weighing = { stop: false };
@@ -97,6 +100,7 @@ async function diagnose({ ids, tabId, host }) {
     weighing = null;
     await chrome.storage.session.set({ weighing: null });
     if (ids.length > 1) await update('wins', (n) => n + 1);
+    await giveBack(await pausedTabs(), L.report.weighed, true);
   }
 }
 
@@ -278,13 +282,20 @@ async function unpin({ site, keys }) {
 // A mode cannot change in the middle of a weighing or a hunt.
 const unlessBusy = (job) => async (message) => ((await busy()) ? { busy: true } : job(message));
 const JOBS = {
+  apply: async ({ steps, back, force }) => { const { groups, minuteries } = await load(); return apply(steps, { groups: groups || [], minuteries, back, force }); },
+  undo,
   pin: pinOnce, unpin, sites: review,
   mode: unlessBusy(({ id, until }) => enterMode(id, until)), modes: async () => { await refreshModes(); await runClock(); },
-  hunt: unlessBusy(startHunt), 'hunt-answer': ({ works }) => hear(works), 'hunt-stop': () => endHunt({ reloadPage: true }), 'hunt-end': endHunt,
+  clear: unlessBusy(clearOut),
+  hunt: unlessBusy(startHunt), 'hunt-answer': ({ works }) => hear(works), 'hunt-stop': () => endHunt({ reloadPage: true }), 'hunt-end': ({ keepOff }) => endHunt({ keepOff, verdict: true }),
 };
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   const job = JOBS[message.type];
-  if (job) { job(message).then((result) => reply(result ?? true)); return true; }
+  if (job) {
+    // The tabs to reopen come last: they close the popup.
+    job(message).then((result) => { reply(result ?? true); if (result?.tabs) giveBack(result.tabs, message.type === 'undo' ? L.report.undone : ''); });
+    return true;
+  }
   if (message.type === 'weigh') busy().then((yes) => { if (!yes) diagnose(message); });
   if (message.type === 'stop' && weighing) weighing.stop = true;
   reply(true);
@@ -294,8 +305,9 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
 // Without opening the popup: the icon's menu and the shortcut. The name of the mode shows on the icon.
 async function quietly(change) {
   if (await busy()) return;
-  const { name } = await change();
+  const { name, tabs = [] } = await change();
   await flash(name);
+  await giveBack(tabs);
   const { settings } = await load();
   const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   if (settings.autoReload && tab) await chrome.tabs.reload(tab.id);
@@ -327,13 +339,14 @@ chrome.permissions.onAdded.addListener(async ({ permissions = [] }) => {
 async function daily() {
   await watchRights(await listExtensions());
   await update('habits', (h) => prune(h, Date.now()));
+  await update('newcomers', (all) => Object.fromEntries(Object.entries(all).filter(([, at]) => Date.now() - at < 7 * DAY))); // no answer: no more question
   if (!chrome.notifications) return;
   const [saved, exts] = await Promise.all([load(), listExtensions()]);
   const now = Date.now();
   if (!saved.settings.notify || !saved.groups || now - saved.lastNotice < 7 * DAY) return;
   const home = new Map(saved.groups.flatMap((g) => g.items.map((id) => [id, g.id])));
   const [first] = insights({
-    ...saved, now, exts, groupOf: (id) => home.get(id), locked: new Set(Object.keys(saved.locked || {})), unusedDays: saved.settings.unusedDays,
+    ...saved, now, exts, groupOf: (id) => home.get(id), locked: new Set(lockedIn(saved.locked)), unusedDays: saved.settings.unusedDays,
   }).filter((i) => i.kind === 'stale' && !saved.noticed[i.ids[0]]);
   if (!first) return;
   const [id] = first.ids;
@@ -390,9 +403,14 @@ chrome.management.onDisabled.addListener(async ({ id }) => {
 // Chrome reports updates here too. They say nothing about your usage, but they matter if a page breaks
 // the next day.
 chrome.management.onInstalled.addListener(async (e) => {
-  const { groups } = await load();
+  const { groups, settings } = await load();
   await update('fresh', (f) => { f[e.id] = Date.now(); return f; });
-  if (!groups?.some((g) => g.items.includes(e.id))) await touched(e.id);
+  if (!groups?.some((g) => g.items.includes(e.id))) {
+    await touched(e.id);
+    // Do you need it all the time? The question waits in the popup, and only if you agreed to it.
+    if (settings.newcomers && e.type === 'extension' && e.mayDisable && !QUIET.has(classify(e)) && !keepsTabs(e)) await update('newcomers', (all) => { all[e.id] = Date.now(); return all; });
+  }
+  await lockSleepers([e]);
   if (e.type === 'extension' && e.id !== chrome.runtime.id) await watchRights([e]);
 });
 
@@ -420,7 +438,7 @@ async function watchRights(exts) {
   await markNews();
 }
 chrome.management.onUninstalled.addListener(async (id) => {
-  for (const key of ['costs', 'changes', 'timers', 'minuteries', 'noticed', 'held', 'nicks', 'fresh', 'rights', 'alerts']) await update(key, (all) => { delete all[id]; return all; });
+  for (const key of ['costs', 'changes', 'timers', 'minuteries', 'noticed', 'held', 'nicks', 'fresh', 'rights', 'alerts', 'newcomers']) await update(key, (all) => { delete all[id]; return all; });
 });
 
 chrome.alarms.onAlarm.addListener(({ name }) => ({

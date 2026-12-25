@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from '../lib/preact.js';
 import { sitesIn } from './habits.js';
 import { L, LANGS } from './lang.js';
-import { IS_POPUP, S, allow, allowed, canWatchSites, copyList, forgetHabits, nameOfKey, openCopy, openFull, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, unpin } from './state.js';
+import { IS_POPUP, S, allow, allowed, canWatchSites, clearCount, copyList, forgetHabits, nameOfKey, openClear, openCopy, openFull, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, unpin } from './state.js';
 import { Icon, Switch } from './parts.js';
 import { bare } from './store.js';
 import { canListen, installLocalVoice, localVoice } from './voice.js';
@@ -74,8 +74,12 @@ export function SettingsView() {
       ${shops.length > 0 && html`<p>${T.shops(shops.length, never)} <button type="button" class="link" onClick=${forget}>${T.forget}</button></p>`}</div>
       <${Switch} on=${allowed('remind')} label=${T.cart} onFlip=${() => allow('remind', !allowed('remind'))}/></div>
     <${Sites}/>
-    <div class="setting"><${Icon} name="broom" size=${20}/><div><h2>${T.clean}</h2><p>${T.cleanText}</p>
-      <label>${T.cleanDays[0]} <select value=${String(s.unusedDays)} onChange=${(e) => saveSettings({ unusedDays: Number(e.target.value) })}>${[30, 60, 90, 180].map((d) => html`<option key=${d} value=${String(d)}>${T.days(d)}</option>`)}</select> ${T.cleanDays[1]}</label></div>
+    <div class="setting"><${Icon} name="broom" size=${20}/><div><h2>${T.clear}</h2><p>${T.clearText}</p>
+      <div class="pair-buttons"><button type="button" class="soft" disabled=${!clearCount()} onClick=${openClear}>${L.clear.start}</button></div></div>
+      <div class="sub-setting"><h3>${T.newcomers}</h3><p>${T.newcomersText}</p></div>
+      <${Switch} on=${s.newcomers} label=${T.newcomers} onFlip=${() => saveSettings({ newcomers: !s.newcomers })}/>
+      <div class="sub-setting"><h3>${T.clean}</h3><p>${T.cleanText}</p>
+        <label>${T.cleanDays[0]} <select value=${String(s.unusedDays)} onChange=${(e) => saveSettings({ unusedDays: Number(e.target.value) })}>${[30, 60, 90, 180].map((d) => html`<option key=${d} value=${String(d)}>${T.days(d)}</option>`)}</select> ${T.cleanDays[1]}</label></div>
       <${Switch} on=${allowed('notify')} label=${T.clean} onFlip=${() => allow('notify', !allowed('notify'))}/></div>
     <div class="setting"><${Icon} name="again" size=${20}/><div><h2>${T.reload}</h2><p>${T.reloadText}</p></div>
       <${Switch} on=${s.autoReload} label=${T.reload} onFlip=${() => saveSettings({ autoReload: !s.autoReload })}/></div>

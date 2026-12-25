@@ -1,9 +1,9 @@
 // Groups: a tile to press, which opens to show its extensions.
 
 import { html, useEffect, useRef } from '../lib/preact.js';
-import { headOf, normalize } from './classify.js';
+import { headOf, keepsTabs, normalize } from './classify.js';
 import { L } from './lang.js';
-import { IS_POPUP, S, addGroup, catalog, editGroup, flipExtension, flipGroup, groupOf, prepare, read, rename, ruleHere, saveGroups, set, siteHere } from './state.js';
+import { IS_POPUP, S, TIPS, addGroup, catalog, editGroup, flipExtension, flipGroup, groupOf, prepare, read, rename, ruleHere, saveGroups, sawTip, set, siteHere, turnsOff } from './state.js';
 import { attachDrag } from './drag.js';
 import { ExtIcon, Icon, Rename, Switch, costText, label, openMenu } from './parts.js';
 import { waiting } from './rights.js';
@@ -24,7 +24,7 @@ export function Row({ e, from, only }) {
       : html`<span class="name" title=${about}>${label(e)}${g && html`<span class="from">${g.name}</span>`}</span>`}
     ${only && html`<kbd>${L.bar.enter}</kbd>`}
     <${Pin} id=${`e:${e.id}`}/>
-    ${S.locked.has(e.id) && html`<span class="note" title=${L.row.locked}><${Icon} name="lock" size=${14}/></span>`}
+    ${S.locked.has(e.id) && html`<span class="note" title=${keepsTabs(e) ? L.row.lockedTabs : L.row.locked}><${Icon} name="lock" size=${14}/></span>`}
     ${timer ? html`<span class="note" title=${timer.on ? L.row.wakes : L.row.sleeps}><${Icon} name="timer" size=${14}/>${timeLeft(timer.at)}</span>`
       : html`<span class="note">${e.enabled ? costText(e.id) : waiting(e) ? L.row.asks : S.held[e.id] === 'off' ? L.row.held : L.row.off}</span>`}
     <button type="button" class=${`quiet more${S.menu?.id === e.id ? ' open' : ''}`} aria-label=${L.row.more(e.name)} aria-haspopup="menu" onClick=${(ev) => openMenu(ev, 'ext', e.id)}><${Icon} name="more"/></button>
@@ -40,6 +40,13 @@ function Minis({ exts }) {
   if (!exts.length) return html`<span class="sub">${L.tile.empty}</span>`;
   return html`<span class="minis">${order.slice(0, room).map((e) => html`<span class=${`mini${e.enabled ? ' on' : ''}${S.drag?.id === e.id ? ' moving' : ''}`} key=${e.id} data-id=${e.id} title=${label(e)}><${ExtIcon} e=${e} size=${16}/></span>`)}
     ${exts.length > room && html`<span class="sub">+${exts.length - room}</span>`}</span>`;
+}
+
+// Nothing else on screen says that extensions can be moved.
+let tipping = false;
+function DragTip() {
+  useEffect(() => { if (!tipping) { tipping = true; sawTip(); } }, []);
+  return html`<p class="tip">${L.tile.tip}</p>`;
 }
 
 function Tile({ g }) {
@@ -60,9 +67,10 @@ function Tile({ g }) {
       </div>
       ${(open || !all.length) && html`<button type="button" class=${`quiet more${S.menu?.id === g.id ? ' open' : ''}`} aria-label=${L.tile.more(g.name)} aria-haspopup="menu" onClick=${(ev) => openMenu(ev, 'group', g.id)}><${Icon} name="more"/></button>`}
       <${Switch} on=${on > 0} partial=${on > 0 && on < all.length} disabled=${!all.length}
-        label=${on ? L.tile.off(g.name, on, all.length) : L.tile.on(g.name)} onFlip=${() => flipGroup(g)}/>
+        label=${turnsOff(g) ? L.tile.off(g.name, on, all.length) : L.tile.on(g.name)} onFlip=${() => flipGroup(g)}/>
     </div>
     ${open && html`<ul class="rows">${all.map((e) => html`<${Row} key=${e.id} e=${e}/>`)}</ul>`}
+    ${open && IS_POPUP && (tipping || S.tips < TIPS) && html`<${DragTip}/>`}
   </section>`;
 }
 
@@ -72,7 +80,7 @@ export function Tiles({ scroller }) {
     layout: () => S.groups,
     enabled: () => !S.renaming,
     preview: (d) => set({ drag: { ...d, shown: S.drag?.shown || new Set(S.groups.filter((g) => g.items.length || g.mine).map((g) => g.id)) }, menu: null }),
-    commit: ({ id, groups, onNew }) => { set({ drag: null }); if (onNew) addGroup([id]); else saveGroups(groups); },
+    commit: ({ id, groups, onNew }) => { set({ drag: null }); tipping = false; sawTip(TIPS); if (onNew) addGroup([id]); else saveGroups(groups); },
     cancel: () => set({ drag: null }),
   }), []);
   const groups = (S.drag?.groups || S.groups).filter((g) => g.items.length || g.mine || S.renaming === g.id || S.drag?.shown?.has(g.id));

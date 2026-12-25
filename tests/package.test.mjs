@@ -20,7 +20,7 @@ ok(read('CHANGELOG.md').includes(`\n## ${manifest.version} `), `CHANGELOG.md has
 // A new permission must be a decision, never an accident.
 const same = (a, b) => [...a].sort().join() === [...b].sort().join();
 ok(
-  same(manifest.permissions, ['management', 'storage', 'alarms', 'activeTab', 'scripting', 'system.memory', 'contextMenus']),
+  same(manifest.permissions, ['management', 'storage', 'alarms', 'activeTab', 'scripting', 'sessions', 'system.memory', 'contextMenus']),
   'required permissions',
 );
 ok(same(manifest.optional_permissions, ['webNavigation', 'notifications']), 'optional permissions');

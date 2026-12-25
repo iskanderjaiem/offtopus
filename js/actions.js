@@ -1,22 +1,45 @@
 // Turns off, turns on, schedules and undoes.
 
 import { update } from './store.js';
+import { reopen, shut, tabsOfOthers, takeTabs, wouldLose } from './tabs.js';
 
 const MINUTE = 60000;
+const SOON = 10 * MINUTE; // turned back on within this time, an extension gets its tabs back
 
-export const flip = (id, on) => chrome.management.setEnabled(id, on).catch(() => {});
+const turn = async (id, on) => {
+  if (on) await chrome.management.setEnabled(id, true);
+  else if (!(await wouldLose(await chrome.management.get(id)))) await shut(id);
+};
+export const flip = (id, on) => turn(id, on).catch(() => {});
 
 // Turns off for a moment. What gets turned off is written down first: even if Chrome closes,
 // everything comes back on. Turns back on whatever is no longer in the list.
 export async function setPaused(ids) {
   const { paused: current } = await chrome.storage.local.get({ paused: [] });
   await chrome.storage.local.set({ paused: [...new Set([...current, ...ids])] });
-  await Promise.all([...ids.filter((id) => !current.includes(id)).map((id) => flip(id, false)), ...current.filter((id) => !ids.includes(id)).map((id) => flip(id, true))]);
+  const off = ids.filter((id) => !current.includes(id));
+  // All at once, unless some of them have tabs open: one after the other tells whose tabs close.
+  if (off.length > 1 && !(await tabsOfOthers())) await Promise.all(off.map((id) => chrome.management.setEnabled(id, false).catch(() => {})));
+  else for (const id of off) await shut(id, true).catch(() => {});
+  await Promise.all(current.filter((id) => !ids.includes(id)).map((id) => flip(id, true)));
   await chrome.storage.local.set({ paused: ids });
 }
+// A pause must leave no trace: the tabs it closed are to be reopened, except those of what stays off.
+export const pausedTabs = (stillOff = []) => takeTabs((id, noted) => noted.paused && !stillOff.includes(id));
 
 export async function show(windowId) {
   try { await chrome.action.openPopup(windowId ? { windowId } : undefined); return true; } catch { return false; }
+}
+
+// Reopening tabs closes the popup: open it again, with what it had to say.
+export async function giveBack(tabs, text = '', below = false) {
+  if (!tabs.length) return;
+  const popup = (await chrome.runtime.getContexts({ contextTypes: ['POPUP'] })).length > 0;
+  await reopen(tabs);
+  if (!popup) return;
+  if (text) await chrome.storage.session.set({ said: { text, below, at: Date.now() } });
+  await new Promise((r) => { setTimeout(r, 250); });
+  await show();
 }
 
 // A badge on the icon, for one tab or for all of them.
@@ -42,10 +65,13 @@ async function remember(change) {
   await chrome.storage.session.set({ undo: [...undo, change].slice(-20) });
 }
 
-// steps: [{ on, ids, minutes, delay, all, each }]. all: everything is targeted. each: several groups at
-// once, and each one remembers what it loses. back: what undoing must restore as well.
-export async function apply(steps, { groups = [], minuteries = {}, back = null } = {}) {
-  const done = []; const failed = []; const later = [];
+// steps: [{ on, ids, minutes, delay, all, each, restore }]. all: everything is targeted. each: several
+// groups at once, and each one remembers what it loses. restore: puts back what was turned off before.
+// back: what undoing must restore as well. force: even if tabs are lost.
+// Returns what changed, how many tabs closed, those to reopen, and what was left on to save its tabs.
+export async function apply(steps, { groups = [], minuteries = {}, back = null, force = false } = {}) {
+  const done = []; const failed = []; const later = []; const spared = []; const tabs = [];
+  let closed = 0;
   const now = Date.now();
   const timers = {};
   for (const s of steps) {
@@ -65,13 +91,20 @@ export async function apply(steps, { groups = [], minuteries = {}, back = null }
     }
     for (const id of s.ids) {
       try {
-        await chrome.management.setEnabled(id, s.on);
+        if (s.on) await chrome.management.setEnabled(id, true);
+        else if (!force && await wouldLose(await chrome.management.get(id))) { spared.push(id); continue; }
+        else closed += await shut(id);
         done.push({ id, on: s.on });
         const minutes = s.minutes || (s.on ? minuteries[id] : 0);
         timers[id] = minutes ? { at: now + minutes * MINUTE, on: !s.on } : null;
       } catch (error) {
         failed.push({ id, message: error.message });
       }
+    }
+    if (s.on) {
+      const lit = (id) => done.some((d) => d.on && d.id === id);
+      if (s.restore) tabs.push(...await takeTabs((id, noted) => lit(id) && now - noted.at < SOON));
+      await takeTabs(lit); // too late for these ones
     }
   }
   const all = await update('timers', (t) => {
@@ -80,19 +113,19 @@ export async function apply(steps, { groups = [], minuteries = {}, back = null }
   });
   await armTimers(all);
   if (done.length || back) await remember({ states: done.map(({ id, on }) => ({ id, on: !on })), back });
-  return { done, failed, later };
+  return { done, failed, later, spared, closed, tabs };
 }
 
 export async function undo() {
   const { undo: stack = [] } = await chrome.storage.session.get('undo');
   const last = stack.pop();
-  if (!last) return null;
+  if (!last) return { back: null, tabs: [] };
   await chrome.storage.session.set({ undo: stack });
   const back = [];
   if (last.back) await chrome.storage.local.set(last.back);
   for (const { id, on } of last.states) {
-    try { await chrome.management.setEnabled(id, on); back.push(id); } catch { /* uninstalled in the meantime */ }
+    try { if (on) await chrome.management.setEnabled(id, true); else await shut(id); back.push(id); } catch { /* uninstalled in the meantime */ }
   }
   await armTimers(await update('timers', (t) => { last.states.forEach(({ id }) => delete t[id]); return t; }));
-  return back;
+  return { back, tabs: await takeTabs((id) => last.states.some((s) => s.on && s.id === id && back.includes(id))) };
 }

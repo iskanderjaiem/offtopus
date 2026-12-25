@@ -1,7 +1,7 @@
 // Small shared pieces: icons, switch, message, menu.
 
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../lib/preact.js';
-import { COLORS, headOf } from './classify.js';
+import { COLORS, headOf, keepsTabs } from './classify.js';
 import { GLYPHS } from './glyphs.js';
 import { NOTICEABLE } from './insights.js';
 import { L } from './lang.js';
@@ -40,7 +40,7 @@ export function Rename({ value, label: title, max, onSave }) {
 export function Toast() {
   const t = S.toast;
   return html`<div class="toast-zone" role="status" aria-live="polite">
-    ${t && html`<div class="toast" onMouseEnter=${() => holdToast(true)} onMouseLeave=${() => holdToast(false)}>
+    ${t && html`<div class=${t.text.length > 80 ? 'toast long' : 'toast'} onMouseEnter=${() => holdToast(true)} onMouseLeave=${() => holdToast(false)}>
       <p>${t.text}</p>
       ${t.actions.length > 0 && html`<div class="toast-actions">${t.actions.map((a) => html`<button type="button" key=${a.label} onClick=${a.run}>${a.label}</button>`)}</div>`}
     </div>`}
@@ -116,7 +116,7 @@ function ExtMenu({ e, page }) {
   return html`
     <p class="menu-title">${headOf(e.name)}${cost && html`<span>${cost}</span>`}</p>
     ${e.mayDisable && html`<${SiteItem} id=${`e:${e.id}`}/>`}
-    ${e.enabled && e.mayDisable && html`<${Item} onPick=${() => startWeighing([e.id])}>${L.menu.weigh}<//>`}
+    ${e.enabled && e.mayDisable && !keepsTabs(e) && html`<${Item} onPick=${() => startWeighing([e.id])}>${L.menu.weigh}<//>`}
     ${e.mayDisable && html`<${Item} deeper value=${minuterieLabel([e.id])} onPick=${go('minuterie')}>${L.menu.timer}<//>`}
     <${Item} deeper onPick=${go('move')}>${L.menu.move}<//>
     ${e.mayDisable && html`<${Item} checked=${S.locked.has(e.id)} onPick=${() => protect(e.id)}>${L.menu.protect}<//>`}

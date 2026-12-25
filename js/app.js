@@ -1,8 +1,9 @@
 import { html, render, useEffect, useRef } from '../lib/preact.js';
-import { IS_POPUP, S, askHunt, everythingOff, flipAll, offerReload, onDraw, onSite, openFull, refresh, sawNews, set, toast, undoLast } from './state.js';
+import { IS_POPUP, S, askHunt, closeClear, everythingOff, flipAll, leaveClear, offerReload, onDraw, onSite, openFull, refresh, sawNews, set, toast, undoClear, undoLast } from './state.js';
 import { Bar, VoicePanel, quiet, talk } from './bar.js';
 import { Card, isNews, pickAdvice } from './cards.js';
 import { CartView } from './cart-view.js';
+import { Declutter } from './declutter-view.js';
 import { Heat } from './heat.js';
 import { HuntPanel } from './hunt-view.js';
 import { move } from './keys.js';
@@ -38,6 +39,7 @@ function App() {
   useEffect(() => { if (urgent && scroller.current) scroller.current.scrollTop = 0; }, [urgent]);
   if (!S.ready) return null;
   if (S.view === 'cart' && S.cart) return html`<${CartView}/>`;
+  if (S.view === 'clear' && S.clear) return html`<${Declutter}/><${Toast}/>`;
   const home = S.view === 'home';
   // In the popup, groups first. On the full page they are all open: nobody would find the memory below them.
   const more = home && !S.query && !S.hunt && !S.voice && html`<div class="below">
@@ -65,23 +67,30 @@ function App() {
 const root = document.getElementById('app');
 onDraw(() => {
   document.documentElement.classList.toggle('at-cart', S.view === 'cart');
+  document.documentElement.classList.toggle('at-clear', S.view === 'clear');
   document.documentElement.lang = L.code;
   render(html`<${App}/>`, root);
 });
 
 document.documentElement.classList.toggle('popup', IS_POPUP);
-const session = await chrome.storage.session.get({ weighing: null, hunt: null, cart: null, listen: 0, intro: 0, said: null });
+const session = await chrome.storage.session.get({ weighing: null, hunt: null, cart: null, clear: null, listen: 0, intro: 0, said: null });
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 S.tab = tab ? { id: tab.id, windowId: tab.windowId, url: tab.url || '' } : null;
 document.title = NAME;
 await refresh();
 const atCart = IS_POPUP && session.cart?.tabId === S.tab?.id && Date.now() - session.cart.at < 1200000;
 const weighing = session.weighing && Date.now() - session.weighing.at < 45000 ? session.weighing : null;
-set({ view: atCart ? 'cart' : location.hash === '#reglages' ? 'settings' : 'home', cart: atCart ? session.cart : null, weighing, hunt: session.hunt, advice: pickAdvice() });
+S.halfway = session.clear?.answers || null;
+// Back from Chrome's uninstall window: the list goes on where it was.
+const listing = session.clear?.done && Date.now() - session.clear.at < 120000 && session.clear.done.drop.some((id) => S.byId.has(id));
+set({ view: atCart ? 'cart' : listing ? 'clear' : location.hash === '#reglages' ? 'settings' : 'home', cart: atCart ? session.cart : null, clear: listing ? { done: session.clear.done } : null, weighing, hunt: session.hunt, advice: pickAdvice() });
 chrome.storage.session.remove(['listen', 'intro', 'said']);
 if (S.view === 'home' && !S.hunt && !S.weighing) sawNews();
 if (Date.now() - session.intro < 5000 && !S.hunt && onSite()) askHunt();
-if (session.said && Date.now() - session.said.at < 5000) { if (session.said.reload && onSite()) offerReload(session.said.text); else toast(session.said.text); }
+if (session.said && Date.now() - session.said.at < 5000) {
+  if (session.said.reload && onSite()) offerReload(session.said.text); else toast(session.said.text);
+  if (session.said.below) requestAnimationFrame(goBelow);
+}
 if (tab) {
   if (IS_POPUP && await chrome.action.getBadgeText({ tabId: tab.id }) === '↻') offerReload();
   chrome.action.setBadgeText({ text: '', tabId: tab.id });
@@ -96,6 +105,7 @@ for (const event of ['onEnabled', 'onDisabled', 'onInstalled', 'onUninstalled'])
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local') later();
   if (area === 'session' && changes.hunt) set({ hunt: changes.hunt.newValue || null });
+  if (area === 'session' && S.clear?.done && changes.clear?.newValue?.done) set({ clear: { done: changes.clear.newValue.done } });
   if (area !== 'session' || !changes.weighing) return;
   const now = changes.weighing.newValue || null;
   const over = S.weighing && !now;
@@ -106,11 +116,11 @@ setInterval(() => { if (Object.keys(S.timers).length) set({}); }, 20000);
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    const back = S.voice ? quiet : S.query ? () => set({ query: '' }) : S.view === 'settings' ? () => set({ view: 'home' }) : S.hunt?.stage === 'intro' ? () => set({ hunt: null }) : S.open ? () => set({ open: null }) : null;
+    const back = S.view === 'clear' ? (S.clear?.done ? closeClear : leaveClear) : S.voice ? quiet : S.query ? () => set({ query: '' }) : S.view === 'settings' ? () => set({ view: 'home' }) : S.hunt?.stage === 'intro' ? () => set({ hunt: null }) : S.open ? () => set({ open: null }) : null;
     if (back) { e.preventDefault(); back(); }
     return;
   }
-  if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.target.value) { e.preventDefault(); undoLast(); return; }
+  if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.target.value) { e.preventDefault(); if (S.view === 'clear') undoClear(); else undoLast(); return; }
   if (move(e)) return;
   // Typing anywhere starts a search.
   if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest?.('input, select, .menu') && !S.voice) document.getElementById('q')?.focus();

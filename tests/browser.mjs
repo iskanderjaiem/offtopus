@@ -40,12 +40,13 @@ if (!path || !existsSync(path)) {
   process.exit(1);
 }
 
-// Three made-up extensions to sort and to turn off.
+// Made-up extensions to sort and to turn off. The last one is protected: it keeps tabs asleep.
 const temp = mkdtempSync(join(tmpdir(), 'offtopus-'));
 const others = {
   'Quiet Page': 'Ad blocker for a calmer web',
   'Second Curtain': 'Another ad blocker',
   'Coin Jar: Cash Back': 'Coupons and cash back',
+  'Napping Tabs': 'Puts your idle tabs to sleep',
 };
 const samples = Object.entries(others).map(([name, description], i) => {
   const sample = join(temp, `extension-${i}`);
@@ -162,10 +163,16 @@ async function test() {
       `${name}: extensions are sorted`,
     );
     await page.click(adblock);
-    ok(await page.until(`${enabled(ids)} === 'false,false,true'`), `${name}: one switch turns off the whole group, and only it`);
+    ok(await page.until(`${enabled(ids)} === 'false,false,true,true'`), `${name}: one switch turns off the whole group, and only it`);
     ok(await page.until(`document.querySelector('.toast')`), `${name}: a message says what happened`);
     await page.click(adblock);
     ok(await page.until(`${enabled(ads)} === 'true,true'`), `${name}: the same switch turns it back on`);
+
+    // Everything goes off, except what is protected
+    await page.click('footer button');
+    ok(await page.until(`${enabled(ids)} === 'false,false,false,true'`), `${name}: a protected extension stays on`);
+    await page.click('footer button');
+    ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: everything comes back on`);
 
     // Settings, in both languages
     await page.click(GEAR);
@@ -195,6 +202,15 @@ async function test() {
       (await page.run('window.opened.join()')) === `${project}/issues/new?template=bug.md,${project}`,
       `${name}: the links lead to the project`,
     );
+
+    // The clear-out: nothing changes before the last answer, and everything can be put back
+    await page.run(`[...document.querySelectorAll('.settings button')].find((b) => b.textContent === 'Declutter').click()`);
+    ok(await page.until(`document.querySelectorAll('.answers > button').length === 3`), `${name}: the clear-out asks a question`);
+    ok(await page.run(`${enabled(ids)} === 'true,true,true,true'`), `${name}: nothing changes before an answer`);
+    await page.click('.answers > button:nth-of-type(3)');
+    ok(await page.until(`document.querySelector('.ending') && ${enabled(ids)} === 'true,true,false,true'`), `${name}: only what you do not need goes off`);
+    await page.click('.ending .pale');
+    ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: one button puts everything back`);
 
     const answer = `Promise.race([chrome.runtime.sendMessage({ type: 'modes' }), new Promise((done) => setTimeout(done, 5000, 'nothing'))])`;
     ok((await page.run(answer).catch(() => 'nothing')) !== 'nothing', `${name}: the service worker answers`);
