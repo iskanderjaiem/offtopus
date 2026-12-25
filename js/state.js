@@ -500,9 +500,12 @@ export async function copyList() {
   toast(L.settings.listed(S.exts.length));
 }
 
-// Chrome's own pages
+// Pages that open in a new tab
 
 const open = (url) => chrome.tabs.create({ url });
+const PROJECT = 'https://github.com/iskanderjaiem/offtopus';
+export const openSource = () => open(PROJECT);
+export const openIssue = () => open(`${PROJECT}/issues/new?template=bug.md`);
 export const openDetails = (id) => open(`chrome://extensions/?id=${id}`);
 export const openOptions = (e) => open(e.optionsUrl);
 export const openShortcuts = () => open('chrome://extensions/shortcuts');

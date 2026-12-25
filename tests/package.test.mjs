@@ -33,6 +33,9 @@ for (const lang of ['en', 'fr']) {
   ok(texts.description.message.length <= 132, `description in ${lang}: 132 characters at most`);
 }
 
+const { repository } = JSON.parse(read('package.json'));
+ok(read('js/state.js').includes(`'${repository.replace('github:', 'https://github.com/')}'`), 'the settings link to this project');
+
 for (const path of [...Object.values(manifest.icons), manifest.action.default_popup, manifest.background.service_worker, 'LICENSE']) {
   ok(existsSync(new URL(path, root)), `${path} exists`);
 }

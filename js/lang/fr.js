@@ -325,6 +325,7 @@ export default polish({
     listTitle: 'Mes extensions Chrome :',
     sort: 'Classement', sortText: 'Remet chaque extension dans son groupe d’origine.', sortDo: 'Reclasser',
     lang: 'Langue', langText: 'Celle de l’interface et de la voix.', langAuto: 'Celle de Chrome',
+    about: 'Open source, sous licence GPL-3.0. Le code et les problèmes connus sont sur GitHub.', issue: 'Signaler un problème', source: 'Code source',
   },
 
   notice: {
