@@ -34,6 +34,7 @@ check([
   ['desligue os bloqueadores por 1h30', '-abk,ubo 90min'],
   ['desligue os bloqueadores por 1 hora e 15 minutos', '-abk,ubo 75min'],
   ['desligue os bloqueadores daqui a dez minutos', '-abk,ubo in 10min'],
+  ['daqui a dez minutos, desligue os bloqueadores', '-abk,ubo in 10min'],
   ['desligue os bloqueadores em dez minutos', '-abk,ubo in 10min'],
   ['ligue honey por 2 dias', '+hon 2880min'],
   ['desligue o bloqueador por um quarto de hora', '-abk,ubo 15min'],

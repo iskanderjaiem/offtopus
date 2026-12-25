@@ -104,6 +104,8 @@ const T = [
   ['désactive les codes promo', '-igr,wid'],
   ['désactive les portefeuilles crypto', '-mmk,phm'],
   ['coupe les adblocks dans dix minutes', '-abk,ubo in 10min'],
+  ['dans dix minutes, coupe les adblocks', '-abk,ubo in 10min'],
+  ['pendant dix minutes, coupe les adblocks', '-abk,ubo 10min'],
   ['active les VPN dans une heure et demie', '+urb in 90min'],
   ['coupe les extensions actives', '-abk,cgp,clo,gdc,gtr,igr,mmk,nrd,phm,rdt,ubo,wid,ytb locked:btw'],
   ['coupe les extensions', '-abk,cgp,clo,gdc,gtr,igr,mmk,nrd,phm,rdt,ubo,wid,ytb locked:btw'],

@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: trình quản lý tiện ích"
+  },
+  "description": {
+    "message": "Bật hoặc tắt cả nhóm tiện ích chỉ với một cú nhấp. Tìm ra cái nào ngốn bộ nhớ hoặc làm hỏng trang."
+  },
+  "listen": {
+    "message": "Mở Offtopus và nghe lệnh thoại"
+  },
+  "nextMode": {
+    "message": "Chuyển sang chế độ tiếp theo"
+  },
+  "all": {
+    "message": "Tắt tất cả, hoặc bật lại"
+  },
+  "mode1": {
+    "message": "Chuyển sang chế độ thứ nhất, hoặc thoát"
+  },
+  "mode2": {
+    "message": "Chuyển sang chế độ thứ hai, hoặc thoát"
+  },
+  "mode3": {
+    "message": "Chuyển sang chế độ thứ ba, hoặc thoát"
+  },
+  "language": {
+    "message": "vi"
+  },
+  "ext": {
+    "message": "{n} tiện ích"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Làm việc"
+  },
+  "modes_shopping": {
+    "message": "Mua sắm"
+  },
+  "modes_eco": {
+    "message": "Tiết kiệm"
+  },
+  "mode_title": {
+    "message": "Chế độ"
+  },
+  "mode_full": {
+    "message": "Chế độ {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Tìm tiện ích làm hỏng trang này"
+  },
+  "card_stale": {
+    "message": "Còn dùng {name} không?"
+  },
+  "card_staleText": {
+    "message": "Nó đã chạy {n} ngày mà bạn chưa động đến."
+  },
+  "card_staleMb": {
+    "message": "Nó đã chạy {n} ngày mà bạn chưa động đến, và chiếm {mb}."
+  },
+  "card_yes": {
+    "message": "Có, giữ lại"
+  },
+  "card_no": {
+    "message": "Không, tắt đi"
+  },
+  "hunt_ask": {
+    "message": "Giờ chạy được chưa?"
+  },
+  "hunt_paused": {
+    "message": "Đã tạm dừng {ext}."
+  },
+  "hunt_left": {
+    "message": "Còn tối đa {n} câu hỏi."
+  },
+  "hunt_last": {
+    "message": "Câu hỏi cuối."
+  },
+  "hunt_yes": {
+    "message": "Có, chạy được"
+  },
+  "hunt_no": {
+    "message": "Chưa, vẫn lỗi"
+  },
+  "hunt_stop": {
+    "message": "Dừng"
+  },
+  "hunt_loading": {
+    "message": "Đang tải lại trang…"
+  }
+}

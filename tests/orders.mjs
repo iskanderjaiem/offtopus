@@ -54,7 +54,7 @@ export function read(sentence, site = SITE) {
 }
 
 // Every sentence the interface suggests has to be understood too.
-const quoted = (text) => [...text.matchAll(/[“«„]\s?(.+?)\s?[”»“]/g)].map((m) => m[1]);
+const quoted = (text) => [...text.matchAll(/[“«„「”»]\s?([^“«„「”»」]+?)\s?[”»“」«]/g)].map((m) => m[1]);
 const suggested = () => [
   ...quoted(L.bar.hint).map((s) => [s, '-abk,ubo']),
   ...quoted(L.voice.tries[0]).map((s) => [s, '-abk,ubo 10min']),
@@ -64,13 +64,14 @@ const suggested = () => [
   ...quoted(L.settings.sitesNone).slice(0, 1).map((s) => [s, `+adblock@${SITE} always`]),
 ];
 
-export function check(list) {
+export function judge(list) {
   const all = [...list, ...suggested()];
-  let failed = 0;
-  for (const [sentence, want] of all) {
-    const got = read(sentence);
-    if (got !== want) { failed++; console.log(`“${sentence}”\n   expected ${want}\n   got      ${got}`); }
-  }
-  console.log(`${all.length - failed} of ${all.length} correct`);
-  if (failed) process.exitCode = 1;
+  const wrong = all.map(([sentence, want]) => ({ sentence, want, got: read(sentence) })).filter(({ want, got }) => got !== want);
+  return { all: all.length, wrong };
+}
+export function check(list) {
+  const { all, wrong } = judge(list);
+  for (const { sentence, want, got } of wrong) console.log(`“${sentence}”\n   expected ${want}\n   got      ${got}`);
+  console.log(`${all - wrong.length} of ${all} correct`);
+  if (wrong.length) process.exitCode = 1;
 }

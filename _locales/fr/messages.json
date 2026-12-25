@@ -22,5 +22,71 @@
   },
   "mode3": {
     "message": "Passer au troisième mode, ou le quitter"
+  },
+  "language": {
+    "message": "fr"
+  },
+  "ext": {
+    "message": "{n:# extension|# extensions}"
+  },
+  "time_mb": {
+    "message": "{n} Mo"
+  },
+  "modes_work": {
+    "message": "Travail"
+  },
+  "modes_shopping": {
+    "message": "Shopping"
+  },
+  "modes_eco": {
+    "message": "Éco"
+  },
+  "mode_title": {
+    "message": "Modes"
+  },
+  "mode_full": {
+    "message": "Mode {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Trouver l’extension qui casse cette page"
+  },
+  "card_stale": {
+    "message": "{name} vous sert encore ?"
+  },
+  "card_staleText": {
+    "message": "Elle tourne depuis {n} jours sans que vous y ayez touché."
+  },
+  "card_staleMb": {
+    "message": "Elle tourne depuis {n} jours sans que vous y ayez touché, et prend {mb}."
+  },
+  "card_yes": {
+    "message": "Oui, je la garde"
+  },
+  "card_no": {
+    "message": "Non, couper"
+  },
+  "hunt_ask": {
+    "message": "Ça marche, maintenant ?"
+  },
+  "hunt_paused": {
+    "message": "{ext} en pause."
+  },
+  "hunt_left": {
+    "message": "Encore {n} questions au plus."
+  },
+  "hunt_last": {
+    "message": "Dernière question."
+  },
+  "hunt_yes": {
+    "message": "Oui, ça marche"
+  },
+  "hunt_no": {
+    "message": "Non, toujours pas"
+  },
+  "hunt_stop": {
+    "message": "Arrêter"
+  },
+  "hunt_loading": {
+    "message": "La page se recharge…"
   }
 }

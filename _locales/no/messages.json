@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: utvidelsesbehandler"
+  },
+  "description": {
+    "message": "Slå hele grupper av utvidelser på eller av med ett klikk. Finn den som spiser minnet ditt eller ødelegger en side."
+  },
+  "listen": {
+    "message": "Åpne Offtopus og lytt etter en talekommando"
+  },
+  "nextMode": {
+    "message": "Bytt til neste modus"
+  },
+  "all": {
+    "message": "Slå av alt, eller slå det på igjen"
+  },
+  "mode1": {
+    "message": "Bytt til den første modusen, eller gå ut av den"
+  },
+  "mode2": {
+    "message": "Bytt til den andre modusen, eller gå ut av den"
+  },
+  "mode3": {
+    "message": "Bytt til den tredje modusen, eller gå ut av den"
+  },
+  "language": {
+    "message": "no"
+  },
+  "ext": {
+    "message": "{n:# utvidelse|# utvidelser}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Arbeid"
+  },
+  "modes_shopping": {
+    "message": "Shopping"
+  },
+  "modes_eco": {
+    "message": "Øko"
+  },
+  "mode_title": {
+    "message": "Moduser"
+  },
+  "mode_full": {
+    "message": "Modusen {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Finn utvidelsen som ødelegger siden"
+  },
+  "card_stale": {
+    "message": "Bruker du fortsatt {name}?"
+  },
+  "card_staleText": {
+    "message": "Den har vært på i {n} dager uten at du har rørt den."
+  },
+  "card_staleMb": {
+    "message": "Den har vært på i {n} dager uten at du har rørt den, og bruker {mb}."
+  },
+  "card_yes": {
+    "message": "Ja, behold den"
+  },
+  "card_no": {
+    "message": "Nei, slå den av"
+  },
+  "hunt_ask": {
+    "message": "Virker det nå?"
+  },
+  "hunt_paused": {
+    "message": "{ext} på pause."
+  },
+  "hunt_left": {
+    "message": "Høyst {n} spørsmål til."
+  },
+  "hunt_last": {
+    "message": "Siste spørsmål."
+  },
+  "hunt_yes": {
+    "message": "Ja, det virker"
+  },
+  "hunt_no": {
+    "message": "Nei, fortsatt ødelagt"
+  },
+  "hunt_stop": {
+    "message": "Stopp"
+  },
+  "hunt_loading": {
+    "message": "Laster inn siden på nytt…"
+  }
+}

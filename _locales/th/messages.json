@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: ตัวจัดการส่วนขยาย"
+  },
+  "description": {
+    "message": "เปิดหรือปิดส่วนขยายทั้งกลุ่มได้ในคลิกเดียว หาตัวที่กินหน่วยความจำหรือทำให้หน้าเว็บเสีย"
+  },
+  "listen": {
+    "message": "เปิด Offtopus แล้วฟังคำสั่งเสียง"
+  },
+  "nextMode": {
+    "message": "เปลี่ยนไปโหมดถัดไป"
+  },
+  "all": {
+    "message": "ปิดทั้งหมด หรือเปิดกลับ"
+  },
+  "mode1": {
+    "message": "เปลี่ยนไปโหมดแรก หรือออกจากโหมด"
+  },
+  "mode2": {
+    "message": "เปลี่ยนไปโหมดที่สอง หรือออกจากโหมด"
+  },
+  "mode3": {
+    "message": "เปลี่ยนไปโหมดที่สาม หรือออกจากโหมด"
+  },
+  "language": {
+    "message": "th"
+  },
+  "ext": {
+    "message": "ส่วนขยาย {n} รายการ"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "ทำงาน"
+  },
+  "modes_shopping": {
+    "message": "ช้อปปิ้ง"
+  },
+  "modes_eco": {
+    "message": "ประหยัด"
+  },
+  "mode_title": {
+    "message": "โหมด"
+  },
+  "mode_full": {
+    "message": "โหมด{name}"
+  },
+  "foot_brokenHint": {
+    "message": "หาส่วนขยายที่ทำให้หน้านี้เสีย"
+  },
+  "card_stale": {
+    "message": "ยังใช้ {name} อยู่ไหม"
+  },
+  "card_staleText": {
+    "message": "มันทำงานมา {n} วันแล้วโดยที่คุณไม่ได้แตะ"
+  },
+  "card_staleMb": {
+    "message": "มันทำงานมา {n} วันแล้วโดยที่คุณไม่ได้แตะ และใช้หน่วยความจำ {mb}"
+  },
+  "card_yes": {
+    "message": "ใช่ เก็บไว้"
+  },
+  "card_no": {
+    "message": "ไม่ ปิดเลย"
+  },
+  "hunt_ask": {
+    "message": "ตอนนี้ใช้ได้ไหม"
+  },
+  "hunt_paused": {
+    "message": "หยุด{ext}ชั่วคราว"
+  },
+  "hunt_left": {
+    "message": "เหลืออีกไม่เกิน {n} คำถาม"
+  },
+  "hunt_last": {
+    "message": "คำถามสุดท้าย"
+  },
+  "hunt_yes": {
+    "message": "ได้แล้ว"
+  },
+  "hunt_no": {
+    "message": "ยังเสียอยู่"
+  },
+  "hunt_stop": {
+    "message": "หยุด"
+  },
+  "hunt_loading": {
+    "message": "กำลังโหลดหน้าซ้ำ…"
+  }
+}

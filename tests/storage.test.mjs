@@ -32,7 +32,9 @@ globalThis.chrome = {
   storage: { local: area(), sync: area(), session: area() },
 };
 Object.defineProperty(globalThis, 'navigator', { value: { locks: { request: async (_n, f) => f() } }, configurable: true });
-const { SORTING, arrange, backUp, catchUp, expand, firstLocks, load, lockSleepers, lockedIn, placesOf, restore, restoreFromSync, snapshot } = await import('../js/store.js');
+const { SORTING, arrange, catchUp, firstLocks, placesOf } = await import('../js/arrange.js');
+const { bareNames, named } = await import('../js/lang.js');
+const { backUp, expand, load, lockSleepers, lockedIn, restore, restoreFromSync, snapshot } = await import('../js/store.js');
 let n = 0;
 const ok = async (name, f) => {
   try {
@@ -156,6 +158,17 @@ await ok('the catch-up happens once, on every computer', async () => {
   assert.equal((await load()).sorting, 0);
 });
 
+// Until 1.3.0, the usual names were saved, in the language of the moment.
+await ok('a name you did not choose follows the language', async () => {
+  const names = (kind, list, old) => bareNames(kind, list, old).map((x) => x.name || `(${named(kind, { ...x, name: '' })})`);
+  const list = [{ id: 'security', name: 'Mots de passe' }, { id: 'ai', name: 'AI' }, { id: 'dev', name: 'Workshop' }, { id: 'gmine', name: 'Passwords' }];
+  assert.deepEqual(names('groups', list, true), ['(Passwords)', '(AI)', 'Workshop', 'Passwords']);
+  assert.deepEqual(names('modes', [{ id: 'work', name: 'Travail' }, { id: 'eco', name: 'Zen' }], true), ['(Work)', 'Zen']);
+  assert.equal(bareNames('modes', null, true), null);
+});
+await ok('a name you did choose stays, even if it is the usual one of another language', () =>
+  assert.deepEqual(bareNames('groups', [{ id: 'security', name: 'Mots de passe' }]), [{ id: 'security', name: 'Mots de passe' }]));
+
 const sleeper = app('zzz', 'Sleepy Tabs', 'Puts your idle tabs to sleep');
 await ok('protected at first: passwords, and tabs put to sleep', () => {
   const list = [app('vault', 'Bitwarden Password Manager'), sleeper, app('chat', 'WhatsApp Web Plus')];
@@ -203,5 +216,5 @@ await ok('too much for Chrome to sync: it is written down, then forgotten', asyn
   await backUp();
   assert.equal((await load()).unsynced, false);
 });
-console.log(`${n} of 17 correct`);
-if (n !== 17) process.exitCode = 1;
+console.log(`${n} of 19 correct`);
+if (n !== 19) process.exitCode = 1;

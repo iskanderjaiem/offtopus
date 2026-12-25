@@ -120,7 +120,7 @@ Click a feature below to see it in action.
 - **Keyboard**: shortcuts to open Offtopus, speak, change mode or turn everything off. Arrows and Enter do the rest.
 - **A reminder**, if you want it, about the ones you no longer use. One a week at most.
 - **Light and dark**, like the rest of your computer.
-- **English, French, German, Italian, Portuguese and Spanish**, for the interface and for your orders.
+- **30 languages**, for the interface, for your orders and to sort your extensions.
 
 Offtopus sleeps when you don’t need it, and never reads what is on your pages.
 

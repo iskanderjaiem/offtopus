@@ -1,5 +1,5 @@
 import { html, render, useEffect, useRef } from '../lib/preact.js';
-import { IS_POPUP, S, askHunt, closeClear, everythingOff, flipAll, leaveClear, offerReload, onDraw, onSite, openChromeList, openFull, refresh, sawNews, set, toast, undoClear, undoLast } from './state.js';
+import { IS_POPUP, S, SAID, askHunt, closeClear, everythingOff, flipAll, leaveClear, offerReload, onDraw, onSite, openChromeList, openFull, refresh, sawNews, set, toast, undoClear, undoLast } from './state.js';
 import { Bar, VoicePanel, quiet, talk } from './bar.js';
 import { Card, isNews, pickAdvice } from './cards.js';
 import { CartView } from './cart-view.js';
@@ -94,6 +94,7 @@ onDraw(() => {
   document.documentElement.classList.toggle('at-cart', S.view === 'cart');
   document.documentElement.classList.toggle('at-clear', S.view === 'clear');
   document.documentElement.lang = L.code;
+  document.documentElement.dir = L.dir;
   render(html`<${App}/>`, root);
 });
 
@@ -116,7 +117,8 @@ chrome.storage.session.remove(['listen', 'intro', 'said']);
 if (S.view === 'home' && !S.hunt && !S.weighing) sawNews();
 if (Date.now() - session.intro < 5000 && !S.hunt && onSite()) askHunt();
 if (session.said && Date.now() - session.said.at < 5000) {
-  if (session.said.reload && onSite()) offerReload(session.said.text); else toast(session.said.text);
+  const text = SAID[session.said.say](session.said);
+  if (session.said.reload && onSite()) offerReload(text); else toast(text);
   if (session.said.below) requestAnimationFrame(goBelow);
 }
 if (tab) {

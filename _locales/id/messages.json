@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: pengelola ekstensi"
+  },
+  "description": {
+    "message": "Nyalakan atau matikan seluruh grup ekstensi dengan satu klik. Temukan yang memakan memori atau merusak halaman."
+  },
+  "listen": {
+    "message": "Buka Offtopus dan dengarkan perintah suara"
+  },
+  "nextMode": {
+    "message": "Beralih ke mode berikutnya"
+  },
+  "all": {
+    "message": "Matikan semua, atau nyalakan lagi"
+  },
+  "mode1": {
+    "message": "Beralih ke mode pertama, atau keluar darinya"
+  },
+  "mode2": {
+    "message": "Beralih ke mode kedua, atau keluar darinya"
+  },
+  "mode3": {
+    "message": "Beralih ke mode ketiga, atau keluar darinya"
+  },
+  "language": {
+    "message": "id"
+  },
+  "ext": {
+    "message": "{n} ekstensi"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Kerja"
+  },
+  "modes_shopping": {
+    "message": "Belanja"
+  },
+  "modes_eco": {
+    "message": "Hemat"
+  },
+  "mode_title": {
+    "message": "Mode"
+  },
+  "mode_full": {
+    "message": "Mode {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Temukan ekstensi yang merusak halaman ini"
+  },
+  "card_stale": {
+    "message": "Masih memakai {name}?"
+  },
+  "card_staleText": {
+    "message": "Sudah berjalan {n} hari tanpa Anda sentuh."
+  },
+  "card_staleMb": {
+    "message": "Sudah berjalan {n} hari tanpa Anda sentuh, dan memakai {mb}."
+  },
+  "card_yes": {
+    "message": "Ya, pertahankan"
+  },
+  "card_no": {
+    "message": "Tidak, nonaktifkan"
+  },
+  "hunt_ask": {
+    "message": "Sudah berfungsi sekarang?"
+  },
+  "hunt_paused": {
+    "message": "{ext} dijeda."
+  },
+  "hunt_left": {
+    "message": "Paling banyak {n} pertanyaan lagi."
+  },
+  "hunt_last": {
+    "message": "Pertanyaan terakhir."
+  },
+  "hunt_yes": {
+    "message": "Ya, berfungsi"
+  },
+  "hunt_no": {
+    "message": "Tidak, masih rusak"
+  },
+  "hunt_stop": {
+    "message": "Hentikan"
+  },
+  "hunt_loading": {
+    "message": "Memuat ulang halaman…"
+  }
+}

@@ -33,6 +33,7 @@ check([
   ['spegni i blocca annunci per 1h30', '-abk,ubo 90min'],
   ['spegni i blocca annunci per 1 ora e 15 minuti', '-abk,ubo 75min'],
   ['spegni i blocca annunci tra dieci minuti', '-abk,ubo in 10min'],
+  ['tra dieci minuti spegni i blocca annunci', '-abk,ubo in 10min'],
   ['spegni i blocca annunci fra dieci minuti', '-abk,ubo in 10min'],
   ['accendi honey per 2 giorni', '+hon 2880min'],
   ['spegni il blocca annunci per un quarto d’ora', '-abk,ubo 15min'],

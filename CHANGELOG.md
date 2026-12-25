@@ -2,6 +2,25 @@
 
 Version numbers follow [Semantic Versioning](https://semver.org). The last number goes up for a fix, the middle one for a new feature, the first one for a change that affects a saved setup.
 
+## 1.4.0 (December 25, 2026)
+
+- **Added**: 24 languages, which makes 30. Arabic, simplified and traditional Chinese, Czech, Danish, Dutch, Finnish, Greek, Hebrew, Hindi, Hungarian, Indonesian, Japanese, Korean, Norwegian, Polish, Romanian, Russian, Slovak, Swedish, Thai, Turkish, Ukrainian and Vietnamese join English, French, German, Italian, Portuguese and Spanish. Offtopus speaks the language of Chrome, unless you choose another one in the settings.
+
+  <img src="https://raw.githubusercontent.com/iskanderjaiem/offtopus/v1.4.0/docs/images/1.4.0-languages.gif" width="360" alt="The popup goes from English to Polish, Arabic, Hindi, then Japanese. An order typed in Japanese turns off the ad blockers for 10 minutes.">
+
+- **Added**: orders and questions in each of them, typed or spoken. “Wyłącz adblocki na 10 minut” and “広告ブロッカーを10分間オフにして” both turn off your ad blockers for ten minutes.
+- **Added**: extensions described in one of these languages find their group. Until now, most of them ended up in “Other”. What you have already sorted does not move.
+- **Added**: Arabic and Hebrew are laid out from right to left.
+- **Changed**: the part of Offtopus that runs in the background takes 15% less memory than in 1.3.0. With 30 languages on board, only yours is loaded.
+- **Changed**: a name you gave to a group or a mode stays, even if it is the usual one in another language.
+- **Fixed**: “In ten minutes, turn off crypto” turned it off at once. An order can now start with the time, or with an exception.
+- **Fixed**: “ai” is an ordinary word in Italian and Romanian, and “ki” in Hungarian. Extensions no longer land in the AI group because of it.
+- **Fixed**: on a shop whose own name is a word like “basket”, every page looked like a cart to the cashback reminder.
+
+No native speaker has read these 24 languages yet. If a sentence sounds odd, please tell us.
+
+Extension names in the pictures are made up.
+
 ## 1.3.0 (December 25, 2026)
 
 - **Added**: a history. What went on or off, when, and what asked for it: you, a mode, a timer, a site rule, an update. Type “history” in the search field, or open it from the settings. The arrow on a line puts everything back as it was just before, and what you undo can be redone. It stays on your computer for 30 days, without any site name.

@@ -1,16 +1,22 @@
 // Switches between modes, on schedule if needed, and keeps the icon's menu up to date.
 
 import { apply, mark, markNews } from './actions.js';
-import { L, NAME } from './lang.js';
 import { asLists, asMap, goals, listModes, moves, nextChange, normalState, slot, stand, timed, useful } from './modes.js';
+import { speaker } from './say.js';
 import { listExtensions, load, lockedIn, rules, update, wishes } from './store.js';
+
+const NAME = 'Offtopus';
+// A mode that was not renamed follows the language.
+const nameOf = (mode, say) => mode && (mode.name || say(`modes.${mode.id}`));
 
 // id: the mode to enter, or null to go back to the usual state.
 export async function enterMode(id, until = 0) {
   const [saved, exts] = await Promise.all([rules(), listExtensions()]);
   const list = listModes(saved.modes);
   const mode = list.find((m) => m.id === id);
-  const former = list.find((m) => m.id === saved.mode?.id)?.name;
+  const { say } = await speaker();
+  const name = nameOf(mode, say);
+  const former = nameOf(list.find((m) => m.id === saved.mode?.id), say);
   const nothing = { on: 0, off: 0 };
   if (!saved.groups || (!mode && !saved.mode)) return nothing;
   const normal = normalState(saved.mode, exts, saved.held);
@@ -23,11 +29,11 @@ export async function enterMode(id, until = 0) {
   // An extension that was due to come back on by itself waits until you leave the mode.
   await update('timers', (t) => { for (const [key, { on: back }] of Object.entries(t)) if (back && want.get(key) === false) delete t[key]; return t; });
   const { done, closed, spared, tabs } = await apply([{ on: false, ids: off, each: true }, { on: true, ids: on, restore: !mode }], {
-    groups: saved.groups, minuteries: saved.minuteries, back: { mode: saved.mode, held: saved.held }, by: mode ? 'mode' : 'left', name: mode?.name || former,
+    groups: saved.groups, minuteries: saved.minuteries, back: { mode: saved.mode, held: saved.held }, by: mode ? 'mode' : 'left', name: name || former,
   });
   await refreshModes();
   const lit = done.filter((d) => d.on).length;
-  return { on: lit, off: done.length - lit, name: mode?.name, left: mode ? null : former, closed, spared, tabs };
+  return { on: lit, off: done.length - lit, name, left: mode ? null : former, closed, spared, tabs };
 }
 
 // Schedules: a single alarm, set for the next change.
@@ -76,18 +82,18 @@ export async function runClock() {
 
 // Right-clicking the icon shows the modes. Chrome only accepts six lines there.
 export const refreshModes = () => navigator.locks.request('offtopus:menu', async () => {
-  const saved = await load();
+  const [saved, { say }] = await Promise.all([load(), speaker()]);
   await armClock(saved);
   const modes = listModes(saved.modes).filter((m) => useful(m, saved.groups || []));
   const now = modes.find((m) => m.id === saved.mode?.id);
   const add = (item) => chrome.contextMenus.create({ contexts: ['action'], ...item }, () => chrome.runtime.lastError);
   await chrome.contextMenus.removeAll();
   const nested = modes.length > 4;
-  if (nested) add({ id: 'modes', title: L.mode.title });
-  for (const m of modes) add({ id: `mode:${m.id}`, title: (nested ? m.name : L.mode.full(m.name)).replace(/&/g, '&&'), type: 'checkbox', checked: m === now, ...(nested ? { parentId: 'modes' } : {}) });
+  if (nested) add({ id: 'modes', title: say('mode.title') });
+  for (const m of modes) add({ id: `mode:${m.id}`, title: (nested ? nameOf(m, say) : say('mode.full', { name: nameOf(m, say) })).replace(/&/g, '&&'), type: 'checkbox', checked: m === now, ...(nested ? { parentId: 'modes' } : {}) });
   if (modes.length) add({ id: 'line', type: 'separator' });
-  add({ id: 'hunt', title: L.foot.brokenHint });
-  await chrome.action.setTitle({ title: now ? `${NAME} (${now.name})` : NAME });
+  add({ id: 'hunt', title: say('foot.brokenHint') });
+  await chrome.action.setTitle({ title: now ? `${NAME} (${nameOf(now, say)})` : NAME });
 });
 
 // Shortcut: the next mode, then the usual state.

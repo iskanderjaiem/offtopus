@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: tilläggshanterare"
+  },
+  "description": {
+    "message": "Slå på eller stäng av hela grupper av tillägg med ett klick. Hitta det som äter ditt minne eller förstör en sida."
+  },
+  "listen": {
+    "message": "Öppna Offtopus och lyssna efter ett röstkommando"
+  },
+  "nextMode": {
+    "message": "Byt till nästa läge"
+  },
+  "all": {
+    "message": "Stäng av allt, eller slå på det igen"
+  },
+  "mode1": {
+    "message": "Byt till det första läget, eller lämna det"
+  },
+  "mode2": {
+    "message": "Byt till det andra läget, eller lämna det"
+  },
+  "mode3": {
+    "message": "Byt till det tredje läget, eller lämna det"
+  },
+  "language": {
+    "message": "sv"
+  },
+  "ext": {
+    "message": "{n:# tillägg|# tillägg}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Arbete"
+  },
+  "modes_shopping": {
+    "message": "Shopping"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Lägen"
+  },
+  "mode_full": {
+    "message": "Läget {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Hitta tillägget som förstör den här sidan"
+  },
+  "card_stale": {
+    "message": "Använder du fortfarande {name}?"
+  },
+  "card_staleText": {
+    "message": "Har varit på i {n} dagar utan att du rört det."
+  },
+  "card_staleMb": {
+    "message": "Har varit på i {n} dagar utan att du rört det, och tar {mb}."
+  },
+  "card_yes": {
+    "message": "Ja, behåll"
+  },
+  "card_no": {
+    "message": "Nej, stäng av"
+  },
+  "hunt_ask": {
+    "message": "Fungerar det nu?"
+  },
+  "hunt_paused": {
+    "message": "{ext} pausade."
+  },
+  "hunt_left": {
+    "message": "Högst {n} frågor kvar."
+  },
+  "hunt_last": {
+    "message": "Sista frågan."
+  },
+  "hunt_yes": {
+    "message": "Ja, det fungerar"
+  },
+  "hunt_no": {
+    "message": "Nej, fortfarande trasigt"
+  },
+  "hunt_stop": {
+    "message": "Stoppa"
+  },
+  "hunt_loading": {
+    "message": "Laddar om sidan…"
+  }
+}

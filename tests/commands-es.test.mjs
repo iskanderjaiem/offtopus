@@ -34,6 +34,7 @@ check([
   ['apaga los antianuncios durante 1h30', '-abk,ubo 90min'],
   ['apaga los antianuncios durante 1 hora y 15 minutos', '-abk,ubo 75min'],
   ['apaga los antianuncios dentro de diez minutos', '-abk,ubo in 10min'],
+  ['dentro de diez minutos, apaga los antianuncios', '-abk,ubo in 10min'],
   ['apaga los antianuncios en diez minutos', '-abk,ubo in 10min'],
   ['enciende honey durante 2 días', '+hon 2880min'],
   ['apaga el antianuncios durante un cuarto de hora', '-abk,ubo 15min'],

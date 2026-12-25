@@ -32,8 +32,8 @@ const go = (mode, exts, { held = {}, locked = new Set(['pass']), memory = {}, no
 const after = (exts, m) => exts.map((e) => ({ ...e, enabled: m.on.includes(e.id) ? true : m.off.includes(e.id) ? false : e.enabled }));
 ok('names of the modes', () =>
   assert.deepEqual(
-    listModes(null).map((m) => m.name),
-    ['Work', 'Shopping', 'Eco'],
+    listModes(null).map((m) => m.id),
+    ['work', 'shopping', 'eco'],
   ),
 );
 ok('work turns off videos, nothing else', () => {

@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: menedżer rozszerzeń"
+  },
+  "description": {
+    "message": "Włączaj i wyłączaj całe grupy rozszerzeń jednym kliknięciem. Znajdź to, które zjada pamięć albo psuje stronę."
+  },
+  "listen": {
+    "message": "Otwórz Offtopusa i słuchaj polecenia głosowego"
+  },
+  "nextMode": {
+    "message": "Przejdź do następnego trybu"
+  },
+  "all": {
+    "message": "Wyłącz wszystko albo włącz z powrotem"
+  },
+  "mode1": {
+    "message": "Przejdź do pierwszego trybu albo z niego wyjdź"
+  },
+  "mode2": {
+    "message": "Przejdź do drugiego trybu albo z niego wyjdź"
+  },
+  "mode3": {
+    "message": "Przejdź do trzeciego trybu albo z niego wyjdź"
+  },
+  "language": {
+    "message": "pl"
+  },
+  "ext": {
+    "message": "{n:# rozszerzenie|# rozszerzenia|# rozszerzeń}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Praca"
+  },
+  "modes_shopping": {
+    "message": "Zakupy"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Tryby"
+  },
+  "mode_full": {
+    "message": "Tryb {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Znajdź rozszerzenie, które psuje tę stronę"
+  },
+  "card_stale": {
+    "message": "Używasz jeszcze {name}?"
+  },
+  "card_staleText": {
+    "message": "Działa od {n} dni bez Twojego udziału."
+  },
+  "card_staleMb": {
+    "message": "Działa od {n} dni bez Twojego udziału i zajmuje {mb}."
+  },
+  "card_yes": {
+    "message": "Tak, zostaw"
+  },
+  "card_no": {
+    "message": "Nie, wyłącz"
+  },
+  "hunt_ask": {
+    "message": "Czy teraz działa?"
+  },
+  "hunt_paused": {
+    "message": "Wstrzymano {ext}."
+  },
+  "hunt_left": {
+    "message": "Jeszcze najwyżej {n:# pytanie|# pytania|# pytań}."
+  },
+  "hunt_last": {
+    "message": "Ostatnie pytanie."
+  },
+  "hunt_yes": {
+    "message": "Tak, działa"
+  },
+  "hunt_no": {
+    "message": "Nie, nadal nie działa"
+  },
+  "hunt_stop": {
+    "message": "Zatrzymaj"
+  },
+  "hunt_loading": {
+    "message": "Odświeżam stronę…"
+  }
+}

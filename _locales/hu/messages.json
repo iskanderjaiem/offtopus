@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: bővítménykezelő"
+  },
+  "description": {
+    "message": "Kapcsoljon be vagy ki egész bővítménycsoportokat egy kattintással. Találja meg, melyik eszi a memóriát vagy rontja el az oldalt."
+  },
+  "listen": {
+    "message": "Offtopus megnyitása és hangutasítás figyelése"
+  },
+  "nextMode": {
+    "message": "Váltás a következő módra"
+  },
+  "all": {
+    "message": "Minden kikapcsolása vagy visszakapcsolása"
+  },
+  "mode1": {
+    "message": "Váltás az első módra, vagy kilépés belőle"
+  },
+  "mode2": {
+    "message": "Váltás a második módra, vagy kilépés belőle"
+  },
+  "mode3": {
+    "message": "Váltás a harmadik módra, vagy kilépés belőle"
+  },
+  "language": {
+    "message": "hu"
+  },
+  "ext": {
+    "message": "{n} bővítmény"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Munka"
+  },
+  "modes_shopping": {
+    "message": "Vásárlás"
+  },
+  "modes_eco": {
+    "message": "Öko"
+  },
+  "mode_title": {
+    "message": "Módok"
+  },
+  "mode_full": {
+    "message": "{name} mód"
+  },
+  "foot_brokenHint": {
+    "message": "Az oldalt elrontó bővítmény megkeresése"
+  },
+  "card_stale": {
+    "message": "Használja még ezt: {name}?"
+  },
+  "card_staleText": {
+    "message": "{n} napja fut úgy, hogy hozzá sem nyúlt."
+  },
+  "card_staleMb": {
+    "message": "{n} napja fut úgy, hogy hozzá sem nyúlt, és {mb} memóriát foglal."
+  },
+  "card_yes": {
+    "message": "Igen, maradjon"
+  },
+  "card_no": {
+    "message": "Nem, kikapcsolom"
+  },
+  "hunt_ask": {
+    "message": "Most működik?"
+  },
+  "hunt_paused": {
+    "message": "{ext} szünetel."
+  },
+  "hunt_left": {
+    "message": "Legfeljebb még {n} kérdés."
+  },
+  "hunt_last": {
+    "message": "Utolsó kérdés."
+  },
+  "hunt_yes": {
+    "message": "Igen, működik"
+  },
+  "hunt_no": {
+    "message": "Nem, még mindig hibás"
+  },
+  "hunt_stop": {
+    "message": "Leállítás"
+  },
+  "hunt_loading": {
+    "message": "Oldal újratöltése…"
+  }
+}

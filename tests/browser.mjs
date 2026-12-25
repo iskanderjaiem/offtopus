@@ -6,11 +6,12 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const folder = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
 const { version } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+const load = (file) => import(pathToFileURL(join(folder, file)));
 
 let n = 0;
 let failed = 0;
@@ -263,6 +264,15 @@ async function test() {
     ok(await page.until(`document.querySelector('.shared .name')?.textContent === 'Bird Song'`), `${name}: a pasted list shows what is missing`);
     await page.click('.shared .quiet');
 
+    // The microphone panel, in each of its states
+    const hears = (voice) => page.run(`import('./js/state.js').then((s) => s.set({ voice: ${JSON.stringify(voice)} }))`);
+    for (const voice of [{ state: 'asking' }, { state: 'listening', text: '' }, { state: 'miss', text: 'off with it', message: 'What?' }, { state: 'error', error: 'network' }]) {
+      await hears(voice);
+      ok(await page.until(`document.querySelector('.voice .said')?.textContent.length > 4`), `${name}: the microphone panel speaks when it is “${voice.state}”`);
+      await hears(null);
+      await page.until(`!document.querySelector('.voice')`);
+    }
+
     // Settings, in every language
     await page.click(GEAR);
     ok(await page.until(`document.querySelector('.settings')`), `${name}: the settings open`);
@@ -274,14 +284,20 @@ async function test() {
       page.run(
         `(() => { const list = document.querySelector('.settings select option[value="fr"]').parentNode; list.value = '${lang}'; list.dispatchEvent(new Event('change', { bubbles: true })); })()`,
       );
-    const titles = { de: 'Einstellungen', es: 'Ajustes', fr: 'Réglages', it: 'Impostazioni', pt: 'Configurações', en: 'Settings' };
-    for (const [lang, title] of Object.entries(titles)) {
+    const { LANGUAGES, RIGHT_TO_LEFT } = await load('js/lang/names.js');
+    for (const lang of [...Object.keys(LANGUAGES).filter((code) => code !== 'en'), 'en']) {
+      const text = (await load(`js/lang/${lang}.js`)).default;
       await choose(lang);
       ok(
         await page.until(
-          `document.querySelector('.settings h1').textContent === '${title}' && document.documentElement.lang === '${lang}'`,
+          `document.querySelector('.settings h1').textContent === ${JSON.stringify(text.settings.title)} && document.documentElement.lang === '${lang.replace('_', '-')}' && document.documentElement.dir === '${RIGHT_TO_LEFT.includes(lang) ? 'rtl' : 'ltr'}'`,
         ),
         `${name}: the interface switches to ${lang}`,
+      );
+      // The service worker does not load the languages: it gets the words it needs.
+      ok(
+        await page.until(`(await chrome.storage.local.get('words')).words?.texts['hunt.ask'] === ${lang === 'en' ? undefined : JSON.stringify(text.hunt.ask)}`),
+        `${name}: the service worker has its words in ${lang}`,
       );
     }
 

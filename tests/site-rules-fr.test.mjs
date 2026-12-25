@@ -1,5 +1,5 @@
 import { buildCatalog, parse, plan } from '../js/commands.js';
-import { arrange } from '../js/store.js';
+import { arrange } from '../js/arrange.js';
 const n = [
   'Stop Pub - bloqueur de pub',
   'Trois Choses - liste de tâches',

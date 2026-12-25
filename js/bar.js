@@ -22,7 +22,7 @@ const useless = (cmd) => cmd && !cmd.clauses.some((c) => c.all || c.targets.leng
 // A command that does not target a specific extension: what it will do, and whether it can be done now.
 function special(cmd) {
   if (cmd.undo) return { text: L.bar.undo, ready: true };
-  if (cmd.hunt) return onSite() ? { text: L.bar.hunt, ready: true } : { text: L.bar.openFirst };
+  if (cmd.hunt) return onSite() ? { text: L.foot.brokenHint, ready: true } : { text: L.bar.openFirst };
   if (cmd.weigh) return { text: L.bar.weigh, ready: weighable().length > 0 };
   if (cmd.ask === 'history') return { text: L.ask.history, ready: true };
   if (cmd.ask === 'here' && !onSite()) return { text: L.bar.openFirst };
@@ -41,7 +41,7 @@ async function heard(alternatives) {
   if (!cmd || (cmd.ask && cmd.ask !== 'history')) { set({ voice: null, view: 'home', list: null, query: text }); return; }
   const other = special(cmd);
   const problem = other ? !other.ready && other.text
-    : useless(cmd) ? (cmd.unknown.length ? L.bar.nobody(cmd.unknown[0]) : L.bar.missing) : placeProblem(cmd);
+    : useless(cmd) ? (cmd.unknown.length ? L.bar.nobody(cmd.unknown[0]) : L.bar.which) : placeProblem(cmd);
   if (problem) { set({ voice: { state: 'miss', text, message: problem } }); return; }
   set({ voice: { state: 'done', text } });
   await execute(cmd);
@@ -75,12 +75,13 @@ export function VoicePanel() {
   useEffect(() => ref.current.scrollIntoView({ block: 'nearest' }), [v.state]);
   const live = v.state === 'listening' || v.state === 'done';
   const waves = html`<div class="waves" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => html`<i key=${i}></i>`)}</div>`;
+  const said = L.capital(v.text || '');
   const texts = {
     asking: L.voice.asking,
     error: [L.voice.errors[v.error] || L.voice.stopped, ''],
     permit: L.voice.permit,
-    miss: [L.voice.quote(v.text), v.message],
-  }[v.state] || [v.text || L.voice.ready, ''];
+    miss: [L.voice.quote(said), v.message],
+  }[v.state] || [said || L.voice.ready, ''];
   return html`<section ref=${ref} class=${`heat voice${live ? ' live' : ''}`} aria-label=${L.voice.label}>
     <p class=${`said${live ? '' : ' small'}`} role="status">${texts[0]}</p>
     ${texts[1] && html`<p>${texts[1]}</p>`}

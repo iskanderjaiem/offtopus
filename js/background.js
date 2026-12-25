@@ -9,14 +9,12 @@ import { clearOut } from './declutter-run.js';
 import { prune } from './habits.js';
 import { before, dropNames, knowNames, note, readPast } from './history.js';
 import { checkHunt, currentHunt, endHunt, hear, startHunt } from './hunt-run.js';
-import { L } from './lang.js';
-import './lang/all.js';
 import { findSlow, reloadAndRead, sum, wait, weigh } from './measure.js';
 import { bootMode, enterMode, flash, nextMode, nthMode, refreshModes, runClock } from './modes-run.js';
 import { wasAsked } from './power.js';
 import { gained, noteOf } from './rights.js';
+import { speaker } from './say.js';
 import { backUp, bare, keepCopy, listExtensions, load, lockSleepers, lockedIn, rules, update, watchedIn, wishes } from './store.js';
-import { ruled } from './words.js';
 
 const DAY = 86400000;
 
@@ -106,7 +104,7 @@ async function diagnose({ ids, tabId, host }) {
     weighing = null;
     await chrome.storage.session.set({ weighing: null });
     if (ids.length > 1) await update('wins', (n) => n + 1);
-    await giveBack(await pausedTabs(), L.report.weighed, true);
+    await giveBack(await pausedTabs(), 'weighed', true);
   }
 }
 
@@ -326,7 +324,7 @@ chrome.runtime.onMessage.addListener((message, _sender, reply) => {
   const job = JOBS[message.type];
   if (job) {
     // The tabs to reopen come last: they close the popup.
-    job(message).then((result) => { reply(result ?? true); if (result?.tabs) giveBack(result.tabs, message.type === 'undo' ? L.report.undone : ''); }, (error) => reply({ error: String(error) }));
+    job(message).then((result) => { reply(result ?? true); if (result?.tabs) giveBack(result.tabs, message.type === 'undo' ? 'undone' : ''); }, (error) => reply({ error: String(error) }));
     return true;
   }
   if (message.type === 'weigh') busy().then((yes) => { if (!yes) diagnose(message); });
@@ -361,7 +359,7 @@ chrome.permissions.onAdded.addListener(async ({ permissions = [] }) => {
   let lit = [];
   if (asking.setting) await update('settings', (s) => ({ ...s, [asking.setting]: true }));
   if (asking.rules) lit = (await Promise.all(asking.rules.map(pinOnce))).flatMap((r) => r.ids);
-  await chrome.storage.session.set({ said: { text: asking.rules ? ruled(asking.rules) : L.site.agreed[asking.setting], reload: lit.length > 0, at: Date.now() } });
+  await chrome.storage.session.set({ said: { ...(asking.rules ? { say: 'ruled', rules: asking.rules } : { say: 'agreed', setting: asking.setting }), reload: lit.length > 0, at: Date.now() } });
   await wait(250);
   await show();
 });
@@ -386,12 +384,14 @@ async function daily() {
   if (!first) return;
   const [id] = first.ids;
   const name = headOf(exts.find((e) => e.id === id).name);
+  const { say } = await speaker();
+  const mb = first.mb >= 10 && say('time.mb', { n: first.mb });
   await chrome.notifications.create(`stale:${id}`, {
     type: 'basic',
     iconUrl: chrome.runtime.getURL('icons/128.png'),
-    title: L.notice.title(name),
-    message: L.notice.text(first.days, first.mb >= 10 ? first.mb : 0),
-    buttons: [{ title: L.notice.yes }, { title: L.notice.no }],
+    title: say('card.stale', { name }),
+    message: say(mb ? 'card.staleMb' : 'card.staleText', { n: first.days, mb }),
+    buttons: [{ title: say('card.yes') }, { title: say('card.no') }],
     silent: true,
   });
   await chrome.storage.local.set({ lastNotice: now, noticed: { ...saved.noticed, [id]: now } });

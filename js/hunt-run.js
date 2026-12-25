@@ -7,9 +7,9 @@ import { giveBack, pausedTabs, setPaused, show } from './actions.js';
 import { keepsTabs } from './classify.js';
 import { answer, begin, questionsLeft, suspicion, touches } from './hunt.js';
 import { note as write } from './history.js';
-import { L } from './lang.js';
 import { reload, wait } from './measure.js';
 import { MASCOT, pageCard } from './page-card.js';
+import { speaker } from './say.js';
 import { listExtensions, load, update } from './store.js';
 
 const MINUTE = 60000;
@@ -55,8 +55,15 @@ async function proceed(h) {
   await prepare(h);
   await note({ ...h, ready: true });
   if (over(h)) return conclude(h);
-  const words = { ...L.hunt, title: L.hunt.ask, text: `${L.hunt.paused(h.off.length)} ${L.hunt.left(questionsLeft(h))}` };
-  const args = [{ ...Object.fromEntries(['title', 'text', 'yes', 'no', 'stop', 'loading'].map((k) => [k, words[k]])), art: MASCOT }];
+  const { say, tag, space } = await speaker();
+  const left = questionsLeft(h);
+  const args = [{
+    title: say('hunt.ask'),
+    text: `${say('hunt.paused', { n: h.off.length })}${space}${left > 1 ? say('hunt.left', { n: left }) : say('hunt.last')}`,
+    ...Object.fromEntries(['yes', 'no', 'stop', 'loading'].map((key) => [key, say(`hunt.${key}`)])),
+    lang: tag,
+    art: MASCOT,
+  }];
   // A page where extensions are not allowed: the question is asked in the popup.
   return chrome.scripting.executeScript({ target: { tabId: h.tabId }, func: pageCard, args }).catch(() => show());
 }
@@ -93,7 +100,7 @@ export async function endHunt({ keepOff = false, reloadPage = false, verdict = f
   await badge('');
   if (reloadPage) await chrome.tabs.reload(h.tabId).catch(() => {});
   const tabs = await pausedTabs();
-  if (!verdict) await giveBack(tabs, L.hunt.stopped);
+  if (!verdict) await giveBack(tabs, 'stopped');
 }
 
 // The tab was closed, or the question was left unanswered: everything goes back on. If Chrome stopped

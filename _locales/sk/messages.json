@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: správca rozšírení"
+  },
+  "description": {
+    "message": "Zapínajte a vypínajte celé skupiny rozšírení jedným kliknutím. Nájdite to, ktoré žerie pamäť alebo kazí stránku."
+  },
+  "listen": {
+    "message": "Otvoriť Offtopus a počúvať hlasový príkaz"
+  },
+  "nextMode": {
+    "message": "Prepnúť na ďalší režim"
+  },
+  "all": {
+    "message": "Vypnúť všetko alebo zase zapnúť"
+  },
+  "mode1": {
+    "message": "Prepnúť na prvý režim alebo ho opustiť"
+  },
+  "mode2": {
+    "message": "Prepnúť na druhý režim alebo ho opustiť"
+  },
+  "mode3": {
+    "message": "Prepnúť na tretí režim alebo ho opustiť"
+  },
+  "language": {
+    "message": "sk"
+  },
+  "ext": {
+    "message": "{n:# rozšírenie|# rozšírenia|# rozšírení}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Práca"
+  },
+  "modes_shopping": {
+    "message": "Nákupy"
+  },
+  "modes_eco": {
+    "message": "Eko"
+  },
+  "mode_title": {
+    "message": "Režimy"
+  },
+  "mode_full": {
+    "message": "Režim {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Nájsť rozšírenie, ktoré kazí túto stránku"
+  },
+  "card_stale": {
+    "message": "Používate ešte {name}?"
+  },
+  "card_staleText": {
+    "message": "Beží už {n} dní bez toho, aby ste sa ho dotkli."
+  },
+  "card_staleMb": {
+    "message": "Beží už {n} dní bez toho, aby ste sa ho dotkli, a zaberá {mb}."
+  },
+  "card_yes": {
+    "message": "Áno, nechať"
+  },
+  "card_no": {
+    "message": "Nie, vypnúť"
+  },
+  "hunt_ask": {
+    "message": "Funguje to teraz?"
+  },
+  "hunt_paused": {
+    "message": "Pozastavené: {ext}."
+  },
+  "hunt_left": {
+    "message": "Ešte najviac {n:# otázka|# otázky|# otázok}."
+  },
+  "hunt_last": {
+    "message": "Posledná otázka."
+  },
+  "hunt_yes": {
+    "message": "Áno, funguje"
+  },
+  "hunt_no": {
+    "message": "Nie, stále nie"
+  },
+  "hunt_stop": {
+    "message": "Zastaviť"
+  },
+  "hunt_loading": {
+    "message": "Obnovujem stránku…"
+  }
+}

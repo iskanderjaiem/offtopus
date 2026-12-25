@@ -41,6 +41,7 @@ check([
   ['Werbeblocker für 1h30 aus', '-abk,ubo 90min'],
   ['Werbeblocker für 1 Stunde und 15 Minuten ausschalten', '-abk,ubo 75min'],
   ['schalte die Werbeblocker in zehn Minuten aus', '-abk,ubo in 10min'],
+  ['in zehn Minuten Werbeblocker ausschalten', '-abk,ubo in 10min'],
   ['Honey für 2 Tage einschalten', '+hon 2880min'],
   ['Werbeblocker für eine Viertelstunde aus', '-abk,ubo 15min'],
   ['Werbeblocker fuer eine Dreiviertelstunde aus', '-abk,ubo 45min'],

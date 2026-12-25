@@ -1,6 +1,8 @@
 // Dragging an extension from one group to another, or a whole group, or a mode.
 
 const THRESHOLD = 5;
+// Is the pointer on the half of a box where one puts what comes next?
+const past = (x, b) => (document.documentElement.dir === 'rtl') !== (x > b.left + b.width / 2);
 
 // The click that follows a drag must not press what was just moved.
 function swallowClick() {
@@ -23,7 +25,7 @@ export function attachOrder(row, { layout, preview, commit, cancel, enabled }) {
       if (!over || over.dataset.id === id) return;
       const b = over.getBoundingClientRect();
       const rest = current.filter((m) => m.id !== id);
-      const at = rest.findIndex((m) => m.id === over.dataset.id) + (x > b.left + b.width / 2 ? 1 : 0);
+      const at = rest.findIndex((m) => m.id === over.dataset.id) + (past(x, b) ? 1 : 0);
       const next = [...rest.slice(0, at), current.find((m) => m.id === id), ...rest.slice(at)];
       if (next.some((m, i) => m !== current[i])) { current = next; preview(id, current); }
     };
@@ -96,9 +98,9 @@ export function attachDrag(board, scroller, { layout, preview, commit, cancel, e
         const b = target.getBoundingClientRect();
         const moving = current.find((g) => g.id === id);
         const others = current.filter((g) => g.id !== id);
-        // Tiles side by side: the left half inserts before, the right half after.
+        // Tiles side by side: the first half inserts before, the second half after.
         const beside = b.width < board.clientWidth * 0.7;
-        const at = others.findIndex((g) => g.id === target.dataset.id) + ((beside ? x > b.left + b.width / 2 : y > b.top + b.height / 2) ? 1 : 0);
+        const at = others.findIndex((g) => g.id === target.dataset.id) + ((beside ? past(x, b) : y > b.top + b.height / 2) ? 1 : 0);
         next = [...others.slice(0, at), moving, ...others.slice(at)];
       }
       const shape = (gs) => gs.map((g) => `${g.id}:${g.items}`).join('|');

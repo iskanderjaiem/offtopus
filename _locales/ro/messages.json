@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus: manager de extensii"
+  },
+  "description": {
+    "message": "Activați sau dezactivați grupuri întregi de extensii cu un singur clic. Găsiți-o pe cea care vă mănâncă memoria sau strică o pagină."
+  },
+  "listen": {
+    "message": "Deschideți Offtopus și ascultați o comandă vocală"
+  },
+  "nextMode": {
+    "message": "Treceți la modul următor"
+  },
+  "all": {
+    "message": "Dezactivați tot sau reactivați"
+  },
+  "mode1": {
+    "message": "Treceți la primul mod sau ieșiți din el"
+  },
+  "mode2": {
+    "message": "Treceți la al doilea mod sau ieșiți din el"
+  },
+  "mode3": {
+    "message": "Treceți la al treilea mod sau ieșiți din el"
+  },
+  "language": {
+    "message": "ro"
+  },
+  "ext": {
+    "message": "{n:# extensie|# extensii|# de extensii}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Lucru"
+  },
+  "modes_shopping": {
+    "message": "Cumpărături"
+  },
+  "modes_eco": {
+    "message": "Eco"
+  },
+  "mode_title": {
+    "message": "Moduri"
+  },
+  "mode_full": {
+    "message": "Modul {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Găsiți extensia care strică această pagină"
+  },
+  "card_stale": {
+    "message": "Mai folosiți {name}?"
+  },
+  "card_staleText": {
+    "message": "Este activă de {n:# zi|# zile|# de zile}, fără s-o fi atins."
+  },
+  "card_staleMb": {
+    "message": "Este activă de {n:# zi|# zile|# de zile}, fără s-o fi atins, și ocupă {mb}."
+  },
+  "card_yes": {
+    "message": "Da, păstrați-o"
+  },
+  "card_no": {
+    "message": "Nu, dezactivați-o"
+  },
+  "hunt_ask": {
+    "message": "Merge acum?"
+  },
+  "hunt_paused": {
+    "message": "{ext} în pauză."
+  },
+  "hunt_left": {
+    "message": "Cel mult încă {n:# întrebare|# întrebări|# de întrebări}."
+  },
+  "hunt_last": {
+    "message": "Ultima întrebare."
+  },
+  "hunt_yes": {
+    "message": "Da, merge"
+  },
+  "hunt_no": {
+    "message": "Nu, tot stricată"
+  },
+  "hunt_stop": {
+    "message": "Opriți"
+  },
+  "hunt_loading": {
+    "message": "Se reîncarcă pagina…"
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus：擴充功能管理員"
+  },
+  "description": {
+    "message": "一鍵開啟或關閉整組擴充功能。找出吃記憶體或弄壞網頁的那一個。"
+  },
+  "listen": {
+    "message": "開啟 Offtopus 並聆聽語音指令"
+  },
+  "nextMode": {
+    "message": "切換到下一個模式"
+  },
+  "all": {
+    "message": "全部關閉，或重新開啟"
+  },
+  "mode1": {
+    "message": "切換到第一個模式，或離開該模式"
+  },
+  "mode2": {
+    "message": "切換到第二個模式，或離開該模式"
+  },
+  "mode3": {
+    "message": "切換到第三個模式，或離開該模式"
+  },
+  "language": {
+    "message": "zh_TW"
+  },
+  "ext": {
+    "message": "{n} 個擴充功能"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "工作"
+  },
+  "modes_shopping": {
+    "message": "購物"
+  },
+  "modes_eco": {
+    "message": "省電"
+  },
+  "mode_title": {
+    "message": "模式"
+  },
+  "mode_full": {
+    "message": "{name}模式"
+  },
+  "foot_brokenHint": {
+    "message": "找出弄壞這個網頁的擴充功能"
+  },
+  "card_stale": {
+    "message": "還在用 {name} 嗎？"
+  },
+  "card_staleText": {
+    "message": "它已運作 {n} 天，你一直沒有碰過它。"
+  },
+  "card_staleMb": {
+    "message": "它已運作 {n} 天，你一直沒有碰過它，還占用 {mb}。"
+  },
+  "card_yes": {
+    "message": "是，保留"
+  },
+  "card_no": {
+    "message": "不，關閉"
+  },
+  "hunt_ask": {
+    "message": "現在正常了嗎？"
+  },
+  "hunt_paused": {
+    "message": "已暫停{ext}。"
+  },
+  "hunt_left": {
+    "message": "最多還有 {n} 個問題。"
+  },
+  "hunt_last": {
+    "message": "最後一個問題。"
+  },
+  "hunt_yes": {
+    "message": "是，正常了"
+  },
+  "hunt_no": {
+    "message": "不，還是壞的"
+  },
+  "hunt_stop": {
+    "message": "停止"
+  },
+  "hunt_loading": {
+    "message": "正在重新載入網頁…"
+  }
+}

@@ -1,7 +1,6 @@
 // Everything stays in Chrome, on this computer.
 
-import { CATEGORIES, COLORS, classify, keepsTabs } from './classify.js';
-import { L, named, speak } from './lang.js';
+import { COLORS, keepsTabs } from './classify.js';
 import { READY } from './modes.js';
 
 export const DEFAULTS = {
@@ -41,6 +40,7 @@ export const DEFAULTS = {
   lastNotice: 0,
   paused: [], // off during a weighing, to be turned back on whatever happens
   unsynced: false, // the last backup was too big for Chrome to sync
+  words: null, // { code, version, texts }: for the service worker, if you chose another language than Chrome's
   copies: [], // [{ at, text }]: the setup of the last days, one a day, the last one first
   settings: { remind: false, notify: false, unusedDays: 60, autoReload: false, lang: '', newcomers: false, theme: '' },
 };
@@ -48,7 +48,6 @@ export const DEFAULTS = {
 export async function load() {
   const saved = await chrome.storage.local.get(DEFAULTS);
   saved.settings = { ...DEFAULTS.settings, ...saved.settings };
-  await speak(saved.settings.lang);
   return saved;
 }
 
@@ -74,44 +73,6 @@ export function update(key, change, area = chrome.storage.local, fallback = DEFA
 export async function listExtensions() {
   const [all, { nicks }] = await Promise.all([chrome.management.getAll(), chrome.storage.local.get({ nicks: {} })]);
   return all.filter((e) => e.type === 'extension' && e.id !== chrome.runtime.id).map((e) => (nicks[e.id] ? { ...e, name: nicks[e.id], real: e.name } : e));
-}
-
-const byName = (exts) => { const n = new Map(exts.map((e) => [e.id, e.name])); return (a, b) => n.get(a).localeCompare(n.get(b), L.code, { sensitivity: 'base' }); };
-
-// Sorts new extensions, forgets the ones that were uninstalled. An extension that comes back goes to
-// its former group.
-export function arrange(groups, exts, homes = {}) {
-  const first = !groups;
-  const next = first
-    ? CATEGORIES.map(({ id, color, glyph, remind = false }) => ({ id, name: L.groups[id], color, glyph, remind, items: [] }))
-    : groups.map((g) => ({ ...g, name: named('groups', g), items: g.items.filter((id) => exts.some((e) => e.id === id)) }));
-  const placed = new Set(next.flatMap((g) => g.items));
-  for (const e of exts) {
-    if (placed.has(e.id)) continue;
-    (next.find((g) => g.id === homes[e.id]) || next.find((g) => g.id === classify(e)) || next.find((g) => g.id === 'other')).items.push(e.id);
-  }
-  if (first) next.forEach((g) => g.items.sort(byName(exts)));
-  return next;
-}
-
-// Where each extension lives, even once uninstalled.
-export const placesOf = (groups, homes) => ({ ...homes, ...Object.fromEntries(groups.flatMap((g) => g.items.map((id) => [id, g.id]))) });
-
-// A new version of Offtopus can bring new groups and know more extensions. Only what was left in
-// “Other” is sorted again: everything else stays where it is.
-export const SORTING = 2;
-export function catchUp(groups, exts) {
-  const next = groups.map((g) => ({ ...g, items: [...g.items] }));
-  const missing = CATEGORIES.filter(({ id }) => ['social', 'games'].includes(id) && !next.some((g) => g.id === id));
-  next.splice(next.findIndex((g) => g.id === 'media') + 1 || next.length, 0, ...missing.map(({ id, color, glyph }) => ({ id, name: L.groups[id], color, glyph, remind: false, items: [] })));
-  const other = next.find((g) => g.id === 'other');
-  for (const e of exts.filter((x) => other?.items.includes(x.id))) {
-    const home = next.find((g) => g.id === classify(e));
-    if (!home || home === other) continue;
-    other.items = other.items.filter((id) => id !== e.id);
-    home.items.push(e.id);
-  }
-  return next;
 }
 
 // What a rule refers to: a whole group or an extension.
@@ -194,13 +155,8 @@ export async function restoreFromSync() {
   } catch { return false; }
 }
 
-// At first, two kinds are protected from “turn everything off”: password managers, and the extensions
-// that would close the tabs they put to sleep.
-export function firstLocks(groups, exts) {
-  const ids = [...(groups.find((g) => g.id === 'security')?.items || []), ...exts.filter(keepsTabs).map((e) => e.id)];
-  return Object.fromEntries(ids.map((id) => [id, true]));
-}
-// The same for an extension that arrives later. If you took the protection off, it stays off.
+// An extension that keeps tabs is protected as soon as it arrives. If you took the protection off, it stays
+// off.
 export const lockSleepers = (exts) => update('locked', (locked) => {
   const fresh = locked ? exts.filter((e) => keepsTabs(e) && !(e.id in locked)) : [];
   fresh.forEach((e) => { locked[e.id] = true; });

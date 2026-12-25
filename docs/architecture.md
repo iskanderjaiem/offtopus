@@ -16,21 +16,21 @@ No code stays in web pages. Two small functions are injected into the current ta
 | Reading and saving | `store.js` (storage and backup), `state.js` (what is shown, and every action of the interface) |
 | Turning on and off | `actions.js` (on, off, timers, undo), `power.js` (the only file that asks Chrome for it), `tabs.js` (the tabs that close with an extension) |
 | History | `history.js` (the lines, and how things were before one of them), `history-view.js` |
-| Groups and favorites | `classify.js` (group from the name, description and permissions), `tiles.js`, `stars.js`, `drag.js` |
+| Groups and favorites | `classify.js` (group from the name, description and permissions), `clues/` (the words of 24 languages for it), `arrange.js` (who goes where), `tiles.js`, `stars.js`, `drag.js` |
 | Modes and hours | `modes.js` (logic), `modes-run.js` (switching, schedules, set hours), `mode-view.js` |
 | Clear-out | `declutter.js` (logic), `declutter-run.js` (applies the answers), `declutter-view.js` |
-| Commands and questions | `commands.js` (understands a sentence), `speech/` (vocabulary), `voice.js` (microphone), `bar.js`, `words.js` |
+| Commands and questions | `commands.js` (understands a sentence), `speech/` (vocabulary; `common.js` holds the grammar shared by 24 languages), `voice.js` (microphone), `bar.js`, `words.js` |
 | A pasted list | `list.js` (reads it), `list-view.js` |
 | Memory and slowness | `measure.js`, `insights.js`, `heat.js` (the map), `picture.js` (the map as an image) |
 | Broken page | `hunt.js` (which question to ask next), `hunt-run.js`, `hunt-view.js`, `page-card.js` |
 | Sites and cart | `cart.js` (recognises a cart, or one part of a site, from its address), `cart-view.js` |
 | Suggestions and alerts | `habits.js` (repeated changes on a site), `rights.js` (permissions added by an update), `cards.js` |
 | Interface | `parts.js`, `glyphs.js`, `keys.js`, `settings-view.js` |
-| Languages | `lang.js` (which one), `lang/` (one file of sentences per language, `names.js` for what every language must recognise) |
+| Languages | `lang.js` (which one), `lang/` (one file of sentences per language, `build.js` and `fill.js` to write them, `names.js` for their names), `say.js` (the few words of the service worker) |
 
 `hunt.js`, `cart.js`, `rights.js`, `habits.js`, `insights.js`, `modes.js`, `list.js` and `declutter.js` hold logic with no side effect, so they are easy to test.
 
-The popup loads one language. The service worker loads them all: Chrome does not let it load a file later.
+The popup loads one language, and the clues of that language only when there is a new extension to sort. The service worker loads none: Chrome gives it the few words it needs from `_locales/`, where `npm run words` copies them. If you chose another language than Chrome’s in the settings, the popup leaves these words in storage for it.
 
 ## Where data lives
 

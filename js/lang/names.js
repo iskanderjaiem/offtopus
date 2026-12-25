@@ -1,35 +1,61 @@
-// The languages, and the names their groups and modes have as long as you do not change them. They are
-// all here, so that a name can be recognized whatever the language it was given in.
-
+// The languages, as they call themselves.
 export const LANGUAGES = {
-  en: {
-    label: 'English',
-    groups: { adblock: 'Ad blockers', productivity: 'Productivity', cashback: 'Cashback', writing: 'Translation', ai: 'AI', media: 'Video & sound', social: 'Social', games: 'Games', security: 'Passwords', crypto: 'Crypto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Appearance', other: 'Other' },
-    modes: { work: 'Work', shopping: 'Shopping', eco: 'Eco' },
+  id: 'Bahasa Indonesia',
+  cs: 'Čeština',
+  da: 'Dansk',
+  de: 'Deutsch',
+  en: 'English',
+  es: 'Español',
+  fr: 'Français',
+  it: 'Italiano',
+  hu: 'Magyar',
+  nl: 'Nederlands',
+  no: 'Norsk',
+  pl: 'Polski',
+  pt: 'Português',
+  ro: 'Română',
+  sk: 'Slovenčina',
+  fi: 'Suomi',
+  sv: 'Svenska',
+  vi: 'Tiếng Việt',
+  tr: 'Türkçe',
+  el: 'Ελληνικά',
+  ru: 'Русский',
+  uk: 'Українська',
+  he: 'עברית',
+  ar: 'العربية',
+  hi: 'हिन्दी',
+  th: 'ไทย',
+  ko: '한국어',
+  zh_CN: '简体中文',
+  zh_TW: '繁體中文',
+  ja: '日本語',
+};
+export const RIGHT_TO_LEFT = ['ar', 'he'];
+
+// Until version 1.3, a group or a mode you had not renamed was saved with the name it had in the language
+// of that day. It still follows the language.
+export const FORMER = {
+  groups: {
+    adblock: ['Ad blockers', 'Werbeblocker', 'Antianuncios', 'Anti-pub', 'Blocca annunci', 'Bloqueadores'],
+    productivity: ['Productivity', 'Produktivität', 'Productividad', 'Productivité', 'Produttività', 'Produtividade'],
+    cashback: ['Cashback'],
+    writing: ['Translation', 'Übersetzung', 'Traducción', 'Traduction', 'Traduzione', 'Tradução'],
+    ai: ['AI', 'KI', 'IA'],
+    media: ['Video & sound', 'Video und Ton', 'Vídeo y sonido', 'Vidéo et son', 'Video e audio', 'Vídeo e som'],
+    social: ['Social', 'Soziales', 'Redes', 'Réseaux', 'Redes sociais'],
+    games: ['Games', 'Spiele', 'Juegos', 'Jeux', 'Giochi', 'Jogos'],
+    security: ['Passwords', 'Passwörter', 'Contraseñas', 'Mots de passe', 'Password', 'Senhas'],
+    crypto: ['Crypto', 'Krypto', 'Cripto'],
+    vpn: ['VPN'],
+    dev: ['Dev'],
+    marketing: ['Marketing'],
+    look: ['Appearance', 'Aussehen', 'Apariencia', 'Apparence', 'Aspetto', 'Aparência'],
+    other: ['Other', 'Andere', 'Otras', 'Autres', 'Altre', 'Outras'],
   },
-  de: {
-    label: 'Deutsch',
-    groups: { adblock: 'Werbeblocker', productivity: 'Produktivität', cashback: 'Cashback', writing: 'Übersetzung', ai: 'KI', media: 'Video und Ton', social: 'Soziales', games: 'Spiele', security: 'Passwörter', crypto: 'Krypto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Aussehen', other: 'Andere' },
-    modes: { work: 'Arbeit', shopping: 'Einkaufen', eco: 'Eco' },
-  },
-  es: {
-    label: 'Español',
-    groups: { adblock: 'Antianuncios', productivity: 'Productividad', cashback: 'Cashback', writing: 'Traducción', ai: 'IA', media: 'Vídeo y sonido', social: 'Redes', games: 'Juegos', security: 'Contraseñas', crypto: 'Cripto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Apariencia', other: 'Otras' },
-    modes: { work: 'Trabajo', shopping: 'Compras', eco: 'Eco' },
-  },
-  fr: {
-    label: 'Français',
-    groups: { adblock: 'Anti-pub', productivity: 'Productivité', cashback: 'Cashback', writing: 'Traduction', ai: 'IA', media: 'Vidéo et son', social: 'Réseaux', games: 'Jeux', security: 'Mots de passe', crypto: 'Crypto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Apparence', other: 'Autres' },
-    modes: { work: 'Travail', shopping: 'Shopping', eco: 'Éco' },
-  },
-  it: {
-    label: 'Italiano',
-    groups: { adblock: 'Blocca annunci', productivity: 'Produttività', cashback: 'Cashback', writing: 'Traduzione', ai: 'IA', media: 'Video e audio', social: 'Social', games: 'Giochi', security: 'Password', crypto: 'Cripto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Aspetto', other: 'Altre' },
-    modes: { work: 'Lavoro', shopping: 'Shopping', eco: 'Eco' },
-  },
-  pt: {
-    label: 'Português',
-    groups: { adblock: 'Bloqueadores', productivity: 'Produtividade', cashback: 'Cashback', writing: 'Tradução', ai: 'IA', media: 'Vídeo e som', social: 'Redes sociais', games: 'Jogos', security: 'Senhas', crypto: 'Cripto', vpn: 'VPN', dev: 'Dev', marketing: 'Marketing', look: 'Aparência', other: 'Outras' },
-    modes: { work: 'Trabalho', shopping: 'Compras', eco: 'Eco' },
+  modes: {
+    work: ['Work', 'Arbeit', 'Trabajo', 'Travail', 'Lavoro', 'Trabalho'],
+    shopping: ['Shopping', 'Einkaufen', 'Compras'],
+    eco: ['Eco', 'Éco'],
   },
 };

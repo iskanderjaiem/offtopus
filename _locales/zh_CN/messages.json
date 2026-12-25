@@ -1,0 +1,92 @@
+{
+  "name": {
+    "message": "Offtopus：扩展程序管理器"
+  },
+  "description": {
+    "message": "一键开启或关闭整组扩展程序。找出占用内存或弄坏网页的那一个。"
+  },
+  "listen": {
+    "message": "打开 Offtopus 并聆听语音指令"
+  },
+  "nextMode": {
+    "message": "切换到下一个模式"
+  },
+  "all": {
+    "message": "全部关闭，或重新开启"
+  },
+  "mode1": {
+    "message": "切换到第一个模式，或退出该模式"
+  },
+  "mode2": {
+    "message": "切换到第二个模式，或退出该模式"
+  },
+  "mode3": {
+    "message": "切换到第三个模式，或退出该模式"
+  },
+  "language": {
+    "message": "zh_CN"
+  },
+  "ext": {
+    "message": "{n} 个扩展程序"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "工作"
+  },
+  "modes_shopping": {
+    "message": "购物"
+  },
+  "modes_eco": {
+    "message": "省电"
+  },
+  "mode_title": {
+    "message": "模式"
+  },
+  "mode_full": {
+    "message": "{name}模式"
+  },
+  "foot_brokenHint": {
+    "message": "找出弄坏此网页的扩展程序"
+  },
+  "card_stale": {
+    "message": "还在用 {name} 吗？"
+  },
+  "card_staleText": {
+    "message": "它已运行 {n} 天，您一直没有碰过它。"
+  },
+  "card_staleMb": {
+    "message": "它已运行 {n} 天，您一直没有碰过它，还占用 {mb}。"
+  },
+  "card_yes": {
+    "message": "是，保留"
+  },
+  "card_no": {
+    "message": "不，关闭"
+  },
+  "hunt_ask": {
+    "message": "现在正常了吗？"
+  },
+  "hunt_paused": {
+    "message": "已暂停{ext}。"
+  },
+  "hunt_left": {
+    "message": "最多还有 {n} 个问题。"
+  },
+  "hunt_last": {
+    "message": "最后一个问题。"
+  },
+  "hunt_yes": {
+    "message": "是，正常了"
+  },
+  "hunt_no": {
+    "message": "不，还是坏的"
+  },
+  "hunt_stop": {
+    "message": "停止"
+  },
+  "hunt_loading": {
+    "message": "正在重新加载网页…"
+  }
+}

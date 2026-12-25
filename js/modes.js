@@ -1,8 +1,6 @@
 // Modes: a full set of extensions, called back in one move. Like a phone's focus modes, leaving one
 // puts everything back as it was. Pure functions: no action here.
 
-import { named } from './lang.js';
-
 // Ready to use, with nothing to set: the usual state, except for a few groups.
 // on: one extension of the group must run. off: none. keep: everything goes off, except these groups.
 export const READY = {
@@ -11,9 +9,9 @@ export const READY = {
   eco: { glyph: 'leaf', keep: ['adblock', 'vpn', 'security'] },
 };
 
-// modes: [{ id, name, glyph, auto }] or, once customised, [{ id, name, glyph, on, off, hours }].
-export const listModes = (modes) => (modes || Object.keys(READY).map((id) => ({ id, name: '', glyph: READY[id].glyph, auto: true })))
-  .map((m) => ({ ...m, name: named('modes', m) }));
+// modes: [{ id, name, glyph, auto }] or, once customised, [{ id, name, glyph, on, off, hours }]. No name: the
+// usual one in the language of the moment.
+export const listModes = (modes) => modes || Object.keys(READY).map((id) => ({ id, name: '', glyph: READY[id].glyph, auto: true }));
 
 const itemsIn = (groups, ids) => groups.filter((g) => ids.includes(g.id)).flatMap((g) => g.items);
 

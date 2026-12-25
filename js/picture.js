@@ -10,20 +10,24 @@ const EDGE = 48;
 const GAP = 7;
 
 export async function drawPicture(exts, { total, slower }) {
-  await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 40px Figtree`)));
+  const title = L.heat.picture(exts.length);
+  await Promise.all([400, 600, 700].map((w) => document.fonts.load(`${w} 40px Figtree`, title + exts.map((e) => e.name).join(''))));
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const c = canvas.getContext('2d');
-  const write = (text, x, y, { size, weight = 400, color = '#fff', align = 'left', max }) => {
-    Object.assign(c, { font: `${weight} ${size}px Figtree`, fillStyle: color, textAlign: align, textBaseline: 'alphabetic' });
+  // From right to left, everything is on the other side.
+  const from = (x, width = 0) => (L.dir === 'rtl' ? W - x - width : x);
+  const font = (weight, size) => `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  const write = (text, x, y, { size, weight = 400, color = '#fff', align = 'start', max }) => {
+    Object.assign(c, { font: font(weight, size), fillStyle: color, textAlign: align, textBaseline: 'alphabetic', direction: L.dir });
     let t = text;
     if (max && c.measureText(t).width > max) { while (t.length > 1 && c.measureText(`${t}…`).width > max) t = t.slice(0, -1).trimEnd(); t += '…'; }
-    c.fillText(t, x, y);
+    c.fillText(t, from(x), y);
     return c.measureText(t).width;
   };
-  const fits = (text, size, max) => { c.font = `400 ${size}px Figtree`; return c.measureText(text).width <= max; };
+  const fits = (text, size, max) => { c.font = font(400, size); return c.measureText(text).width <= max; };
   c.fillStyle = '#150d2c';
   c.fillRect(0, 0, W, H);
-  write(L.heat.picture(exts.length), EDGE, 98, { size: 54, weight: 700 });
+  write(title, EDGE, 98, { size: 54, weight: 700 });
   const strong = write(L.weight(total), EDGE, 148, { size: 30, weight: 600, color: '#ffc53d' });
   if (slower) write(L.heat.slower(slower), EDGE + strong + 11, 148, { size: 30, color: '#b7aed4' });
 
@@ -35,7 +39,7 @@ export async function drawPicture(exts, { total, slower }) {
     const { name, mb, ms = 0 } = b.e;
     c.fillStyle = heat(ms);
     c.beginPath();
-    c.roundRect(x, y, w, h, 14);
+    c.roundRect(from(x, w), y, w, h, 14);
     c.fill();
     if (w < 64 || h < 38) continue;
     const color = ms > 105 ? '#0d0304' : '#fff';
@@ -47,8 +51,8 @@ export async function drawPicture(exts, { total, slower }) {
   const mascot = new Image();
   mascot.src = 'icons/128.png';
   await mascot.decode();
-  const wide = write(NAME, W - EDGE, 645, { size: 28, weight: 700, align: 'right' });
-  c.drawImage(mascot, W - EDGE - wide - 62, 609, 52, 52);
+  const wide = write(NAME, W - EDGE, 645, { size: 28, weight: 700, align: 'end' });
+  c.drawImage(mascot, from(W - EDGE - wide - 62, 52), 609, 52, 52);
 
   const blob = await new Promise((done) => { canvas.toBlob(done, 'image/png'); });
   const link = document.createElement('a');

@@ -22,5 +22,71 @@
   },
   "mode3": {
     "message": "Zum dritten Modus wechseln oder ihn verlassen"
+  },
+  "language": {
+    "message": "de"
+  },
+  "ext": {
+    "message": "{n:# Erweiterung|# Erweiterungen}"
+  },
+  "time_mb": {
+    "message": "{n} MB"
+  },
+  "modes_work": {
+    "message": "Arbeit"
+  },
+  "modes_shopping": {
+    "message": "Einkaufen"
+  },
+  "modes_eco": {
+    "message": "Eco"
+  },
+  "mode_title": {
+    "message": "Modi"
+  },
+  "mode_full": {
+    "message": "Modus {name}"
+  },
+  "foot_brokenHint": {
+    "message": "Die Erweiterung finden, die diese Seite kaputt macht"
+  },
+  "card_stale": {
+    "message": "Benutzen Sie {name} noch?"
+  },
+  "card_staleText": {
+    "message": "Seit {n} Tagen an, ohne dass Sie sie angerührt haben."
+  },
+  "card_staleMb": {
+    "message": "Seit {n} Tagen an, ohne dass Sie sie angerührt haben, und belegt {mb}."
+  },
+  "card_yes": {
+    "message": "Ja, behalten"
+  },
+  "card_no": {
+    "message": "Nein, ausschalten"
+  },
+  "hunt_ask": {
+    "message": "Funktioniert sie jetzt?"
+  },
+  "hunt_paused": {
+    "message": "{ext} angehalten."
+  },
+  "hunt_left": {
+    "message": "Höchstens noch {n} Fragen."
+  },
+  "hunt_last": {
+    "message": "Letzte Frage."
+  },
+  "hunt_yes": {
+    "message": "Ja, sie geht"
+  },
+  "hunt_no": {
+    "message": "Nein, immer noch kaputt"
+  },
+  "hunt_stop": {
+    "message": "Abbrechen"
+  },
+  "hunt_loading": {
+    "message": "Seite wird neu geladen …"
   }
 }

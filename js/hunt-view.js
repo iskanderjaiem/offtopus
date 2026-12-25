@@ -39,7 +39,7 @@ export function HuntPanel() {
       <${Button} onClick=${() => closeHunt('back')}>${T.back(n)}<//>
       ${h.kept.length > 0 && html`<button type="button" class="link" onClick=${() => answerHunt(false)}>${T.still}</button>`}`);
   }
-  return frame(mascot, T.ask, [`${T.paused(h.off.length)} ${T.left(questionsLeft(h))}`], html`
+  return frame(mascot, T.ask, [`${T.paused(h.off.length)}${L.space}${T.left(questionsLeft(h))}`], html`
     <${Button} main onClick=${() => answerHunt(true)}>${T.yes}<//><${Button} onClick=${() => answerHunt(false)}>${T.no}<//>
     <button type="button" class="link" onClick=${stopHunt}>${T.stop}</button>`);
 }
