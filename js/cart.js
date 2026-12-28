@@ -48,6 +48,11 @@ export function shopOf(url) {
   return parts.slice(-size).join('.');
 }
 
+// Is this tab still in the cart the offer was made for? The same tab may have gone elsewhere since. A
+// popup that opened by itself cannot read the address: it has only just been checked.
+export const stillThere = (cart, { id, url }, now) => cart?.tabId === id && now - cart.at < 1200000
+  && (url ? Boolean(stageOf(url)) && shopOf(url) === cart.shop : now - (cart.opened || 0) < 5000);
+
 // Is there something to offer here, and what?
 export function offer({ shop, shops, asked, watched, exts, now }) {
   const memory = shops[shop];
