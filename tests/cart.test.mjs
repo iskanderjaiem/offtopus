@@ -1,4 +1,4 @@
-import { CART_URL, covers, stageOf, shopOf, offer, partsOf } from '../js/cart.js';
+import { CART_URL, covers, stageOf, shopOf, offer, partsOf, stillThere } from '../js/cart.js';
 const re = new RegExp(CART_URL.replace('(?i)', ''), 'i');
 const carts = [
   'https://www.amazon.fr/gp/cart/view.html?ref_=nav_cart',
@@ -141,6 +141,25 @@ for (const [url, want] of parts)
     failed++;
     console.log(`expected ${want}, got ${partsOf(url).join(' ')}`);
   }
-const total = carts.length + others.length + 1 + cases.length + places.length + parts.length;
+// The tab where the offer was made may have gone elsewhere since.
+const cart = { shop: 'shop.com', tabId: 7, at: 1000, opened: 1000 };
+const visits = [
+  [{ id: 7, url: 'https://www.shop.com/cart' }, 60000, true],
+  [{ id: 7, url: 'https://www.shop.com/checkout/address' }, 60000, true],
+  [{ id: 7, url: 'https://mail.google.com/mail/u/0/' }, 3000, false],
+  [{ id: 7, url: 'https://www.shop.com/kettles' }, 3000, false],
+  [{ id: 7, url: 'https://www.other.com/cart' }, 3000, false],
+  [{ id: 8, url: 'https://www.shop.com/cart' }, 3000, false],
+  [{ id: 7, url: 'https://www.shop.com/cart' }, 1300000, false],
+  [{ id: 7, url: '' }, 3000, true],
+  [{ id: 7, url: '' }, 60000, false],
+];
+for (const [tab, now, want] of visits)
+  if (stillThere(cart, tab, now) !== want) {
+    failed++;
+    console.log(`the offer should ${want ? '' : 'not '}show on ${tab.url || 'an unknown page'} in tab ${tab.id}`);
+  }
+if (stillThere(null, { id: 7, url: 'https://www.shop.com/cart' }, 0)) failed++;
+const total = carts.length + others.length + 1 + cases.length + places.length + parts.length + visits.length + 1;
 console.log(`${total - failed} of ${total} correct`);
 if (failed) process.exitCode = 1;
