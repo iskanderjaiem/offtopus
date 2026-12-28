@@ -389,6 +389,11 @@ footer { display: flex; align-items: center; gap: 4px; height: 46px; padding-inl
 select { height: 30px; padding: 0 6px; border: 0; border-radius: 9px; background: var(--hover); }
 
 /* In the cart */
+.cart-line { position: relative; margin-bottom: 10px; border-radius: 14px; background: #ffc53d; color: #2a1405; }
+.cart-line > button:first-child { display: flex; align-items: center; gap: 11px; width: 100%; padding-block: 9px 10px; padding-inline: 13px 38px; border-radius: inherit; text-align: start; font-weight: 650; line-height: 1.25; }
+.cart-line small { display: block; font-size: 12px; font-weight: 500; }
+.cart-line .shut { color: inherit; }
+.cart-line .shut:hover { background: #2a14051f; color: inherit; }
 .cart header { position: relative; overflow: hidden; padding: 22px 20px 24px; background: #ffc53d; color: #2a1405; }
 .cart header p { position: relative; font-weight: 500; }
 .cart h1 { position: relative; max-width: 300px; margin-top: 3px; font-size: 26px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; }

@@ -124,7 +124,7 @@ async function atCart({ url, tabId, frameId }) {
   if (!tab) return;
   await chrome.storage.session.set({
     asked: { ...session.asked, [shop]: Date.now() },
-    cart: { shop, stage: stageOf(url), tabId, windowId: tab.windowId, ids, at: Date.now() },
+    cart: { shop, stage: stageOf(url), tabId, windowId: tab.windowId, ids, at: Date.now(), opened: Date.now() },
   });
   const focused = await chrome.windows.get(tab.windowId).then((w) => w.focused, () => false);
   if (!tab.active || !focused || !(await show(tab.windowId))) {

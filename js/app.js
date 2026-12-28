@@ -2,7 +2,8 @@ import { html, render, useEffect, useRef } from '../lib/preact.js';
 import { IS_POPUP, S, SAID, askHunt, closeClear, everythingOff, flipAll, leaveClear, offerReload, onDraw, onSite, openChromeList, openFull, refresh, sawNews, set, toast, undoClear, undoLast } from './state.js';
 import { Bar, VoicePanel, quiet, talk } from './bar.js';
 import { Card, isNews, pickAdvice } from './cards.js';
-import { CartView } from './cart-view.js';
+import { stillThere } from './cart.js';
+import { CartLine, CartView } from './cart-view.js';
 import { Declutter } from './declutter-view.js';
 import { Heat } from './heat.js';
 import { readPast } from './history.js';
@@ -56,6 +57,7 @@ function App() {
   </div>`;
   return html`<${Bar}/>
     <main ref=${scroller}>
+      ${home && S.cart && !S.query && !S.list && !S.hunt && !S.voice && html`<${CartLine}/>`}
       ${home && S.voice && html`<${VoicePanel}/>`}
       ${home && !S.voice && !S.query && S.hunt && html`<${HuntPanel}/>`}
       ${!IS_POPUP && more}
@@ -91,6 +93,11 @@ onDraw(() => {
     keep('lang', S.settings.lang);
     document.documentElement.dataset.theme = kept.theme;
   }
+  if (IS_POPUP && S.view !== 'cart' && document.documentElement.classList.contains('at-cart')) {
+    document.documentElement.style.removeProperty('--tall');
+    clearTimeout(growing);
+    growing = setTimeout(() => { growing = 0; fit(); }, 400);
+  }
   document.documentElement.classList.toggle('at-cart', S.view === 'cart');
   document.documentElement.classList.toggle('at-clear', S.view === 'clear');
   document.documentElement.lang = L.code;
@@ -101,18 +108,24 @@ onDraw(() => {
 document.documentElement.classList.toggle('popup', IS_POPUP);
 // Where Chrome is zoomed in, the popup is not as tall as asked for. What is inside has to fit in it, or
 // else the bottom bar would be out of sight.
-if (IS_POPUP) window.addEventListener('resize', () => { if (innerHeight < document.body.scrollHeight) document.documentElement.style.setProperty('--tall', `${innerHeight}px`); });
+// Back from the offer, which is shorter, the popup takes a moment to grow: measure it after that.
+let growing;
+const fit = () => { if (!growing && innerHeight < document.body.scrollHeight) document.documentElement.style.setProperty('--tall', `${innerHeight}px`); };
+if (IS_POPUP) window.addEventListener('resize', fit);
 const session = await chrome.storage.session.get({ weighing: null, hunt: null, cart: null, clear: null, listen: 0, intro: 0, said: null });
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 S.tab = tab ? { id: tab.id, windowId: tab.windowId, url: tab.url || '' } : null;
 document.title = NAME;
 await refresh().catch(async (error) => { await speak(kept.lang); set({ unread: true }); throw error; });
-const atCart = IS_POPUP && session.cart?.tabId === S.tab?.id && Date.now() - session.cart.at < 1200000;
+// It opened by itself in a cart: the offer. Opened by you: the groups as usual, with a line about the offer.
+const cart = IS_POPUP && S.tab && stillThere(session.cart, S.tab, Date.now()) ? session.cart : null;
+const atCart = Boolean(cart) && Date.now() - (cart.opened || 0) < 5000;
+if (atCart) chrome.storage.session.set({ cart: { ...cart, opened: 0 } });
 const weighing = session.weighing && Date.now() - session.weighing.at < 45000 ? session.weighing : null;
 S.halfway = session.clear?.answers || null;
 // Back from Chrome's uninstall window: the list goes on where it was.
 const listing = session.clear?.done && Date.now() - session.clear.at < 120000 && session.clear.done.drop.some((id) => S.byId.has(id));
-set({ view: atCart ? 'cart' : listing ? 'clear' : location.hash === '#reglages' ? 'settings' : 'home', cart: atCart ? session.cart : null, clear: listing ? { done: session.clear.done } : null, weighing, hunt: session.hunt, advice: pickAdvice() });
+set({ view: atCart ? 'cart' : listing ? 'clear' : location.hash === '#reglages' ? 'settings' : 'home', cart, clear: listing ? { done: session.clear.done } : null, weighing, hunt: session.hunt, advice: pickAdvice() });
 chrome.storage.session.remove(['listen', 'intro', 'said']);
 if (S.view === 'home' && !S.hunt && !S.weighing) sawNews();
 if (Date.now() - session.intro < 5000 && !S.hunt && onSite()) askHunt();

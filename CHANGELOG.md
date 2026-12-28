@@ -2,6 +2,11 @@
 
 Version numbers follow [Semantic Versioning](https://semver.org). The last number goes up for a fix, the middle one for a new feature, the first one for a change that affects a saved setup.
 
+## 1.4.1 (December 28, 2026)
+
+- **Fixed**: after a cart, the cashback offer could still show on another page, if you went there in the same tab. It now shows in the cart only.
+- **Changed**: when you open Offtopus yourself in a cart, you get your groups as usual, with one line about your cashback above them. The offer still opens by itself when you arrive.
+
 ## 1.4.0 (December 25, 2026)
 
 - **Added**: 24 languages, which makes 30. Arabic, simplified and traditional Chinese, Czech, Danish, Dutch, Finnish, Greek, Hebrew, Hindi, Hungarian, Indonesian, Japanese, Korean, Norwegian, Polish, Romanian, Russian, Slovak, Swedish, Thai, Turkish, Ukrainian and Vietnamese join English, French, German, Italian, Portuguese and Spanish. Offtopus speaks the language of Chrome, unless you choose another one in the settings.

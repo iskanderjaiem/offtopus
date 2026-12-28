@@ -12,6 +12,16 @@ async function leave(patch) {
   await chrome.action.setBadgeText({ text: '', tabId: S.cart.tabId }).catch(() => {});
 }
 
+// In the normal popup, one line above the groups. The offer is one click away.
+export function CartLine() {
+  const { shop, stage } = S.cart;
+  const skip = async () => { await leave(); set({ cart: null }); };
+  return html`<div class="cart-line">
+    <button type="button" onClick=${() => set({ view: 'cart', menu: null, toast: null })}><${Icon} name="piggy" size=${24}/><span><small>${L.cart.where(stage === 'cart', shop)}</small>${L.cart.title}</span></button>
+    <button type="button" class="quiet shut" aria-label=${L.cart.skip} title=${L.cart.skip} onClick=${skip}><${Icon} name="close" size=${13}/></button>
+  </div>`;
+}
+
 export function CartView() {
   const { shop, stage, ids, tabId } = S.cart;
   const usual = S.shops[shop]?.ids;
