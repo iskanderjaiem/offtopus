@@ -3,7 +3,7 @@
     "message": "Offtopus: Extension Manager"
   },
   "description": {
-    "message": "Turn whole groups of extensions on or off in one click, and find the one that eats your memory or breaks a page."
+    "message": "Enable or disable extensions by group, in one click. Find the one that eats your memory or breaks a page."
   },
   "listen": {
     "message": "Open Offtopus and listen for a voice command"
