@@ -6,5 +6,5 @@ version=$(node -p "JSON.parse(require('fs').readFileSync('manifest.json')).versi
 mkdir -p dist
 out="dist/offtopus-$version.zip"
 rm -f "$out"
-zip -qrX "$out" manifest.json app.html app.css _locales fonts icons js lib LICENSE -x '*.DS_Store'
+zip -qrX "$out" manifest.json app.html popup.html app.css _locales fonts icons js lib LICENSE -x '*.DS_Store'
 echo "$out"
