@@ -80,7 +80,7 @@ await ok('nothing about shops or measurements', () => {
 });
 await ok('permissions are not copied', async () => {
   const s = await snapshot();
-  assert.deepEqual(s.settings, { unusedDays: 90, autoReload: true, lang: '', theme: '' });
+  assert.deepEqual(s.settings, { unusedDays: 90, autoReload: true, lang: '', theme: '', bar: '' });
 });
 // Computer B: empty local storage
 for (const k of Object.keys(chrome.storage.local.d)) delete chrome.storage.local.d[k];
