@@ -39,7 +39,7 @@ Click a feature below to see it in action.
 <details>
 <summary><b>Favorites</b><br>The ones you flip all day stay above the groups, one click away.</summary>
 <br>
-<img src="docs/images/1.3.0-favorites.gif" width="400" alt="Snappy Capture becomes a favorite. Its button appears above the groups, and one click turns it off.">
+<img src="docs/images/favorites.gif" width="400" alt="Snappy Capture becomes a favorite. Its button appears above the groups, and one click turns it off.">
 </details>
 
 ## Switch
@@ -67,7 +67,7 @@ Click a feature below to see it in action.
 <details>
 <summary><b>Hours and timers</b><br>On weekdays from nine to six, off after an hour, back in ten minutes. It works for an extension, a group or a mode.</summary>
 <br>
-<img src="docs/images/1.3.0-hours.gif" width="400" alt="The Video & sound group is set to weekends only. It is a Friday, and the group goes off by itself.">
+<img src="docs/images/hours.gif" width="400" alt="The Video & sound group is set to weekends only. It is a weekday, and the group goes off by itself.">
 </details>
 
 <details>
@@ -101,13 +101,13 @@ Click a feature below to see it in action.
 <details>
 <summary><b>History</b><br>What went on or off, when, and why. One click takes you back to any moment of the last 30 days.</summary>
 <br>
-<img src="docs/images/1.3.0-history.gif" width="400" alt="Someone types “what happened?”. The history opens, and one click puts everything back as it was before.">
+<img src="docs/images/history.gif" width="400" alt="Someone types “what happened?”. The history opens, and one click puts everything back as it was before.">
 </details>
 
 <details>
 <summary><b>Questions</b><br>“Who can read every page?” “What works on this page?” “What’s new?” The answer is a list, with a switch on each line.</summary>
 <br>
-<img src="docs/images/1.3.0-questions.gif" width="400" alt="“Who can read every page?” lists 13 extensions, and “what’s new?” the ones installed or updated this week.">
+<img src="docs/images/questions.gif" width="400" alt="“Who can read every page?” lists 13 extensions, and one of them goes off. “What’s off?” finds it again. Then a list is pasted, and shows which ones are missing here.">
 </details>
 
 ## And also
@@ -119,7 +119,7 @@ Click a feature below to see it in action.
 - **Nicknames and notes**, to find an extension by a name of your own.
 - **Keyboard**: shortcuts to open Offtopus, speak, change mode or turn everything off. Arrows and Enter do the rest.
 - **A reminder**, if you want it, about the ones you no longer use. One a week at most.
-- **Light and dark**, like the rest of your computer.
+- **Light and dark**, like your browser.
 - **30 languages**, for the interface, for your orders and to sort your extensions.
 
 Offtopus sleeps when you don’t need it, and never reads what is on your pages.
