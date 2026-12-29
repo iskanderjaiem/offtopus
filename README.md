@@ -51,7 +51,7 @@ Click a feature below to see it in action.
 </details>
 
 <details>
-<summary><b>Type it, or say it</b><br>“Turn off ad blockers for ten minutes.” “Turn off everything except my passwords.” Press the microphone, or just type.</summary>
+<summary><b>Type it, or say it</b><br>“Turn off ad blockers for ten minutes.” “Turn off everything except my passwords.” Press the microphone, or just type. If you would rather not see the search bar, the arrow puts it away, and any letter brings it back.</summary>
 <br>
 <img src="docs/images/orders.gif" width="400" alt="Three orders are typed: turn off ad blockers for 10 minutes, turn off video and crypto, then undo.">
 </details>
