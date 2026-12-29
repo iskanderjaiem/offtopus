@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Căutați sau dați un ordin',
     hint: 'Căutați sau „oprește blocantele de reclame”',
+    fold: 'Ascundeți bara de căutare', away: 'Bara de căutare e ascunsă. Lupa sau orice literă o aduce înapoi',
     clear: 'Ștergeți',
     talk: 'Rostiți un ordin',
     hush: 'Nu mai asculta',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Țineți Offtopus la vedere', pinText: 'Dați clic pe piesa de puzzle de lângă bara de adrese, apoi pe pioneza de lângă Offtopus.',
     gained: '{name} poate mai mult acum',
     gainedText: 'Actualizată {ago}. Acum poate {can}. Chrome nu a menționat nimic.',
     trust: 'Am încredere în ea',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Transcrieți aici',
     pastText: 'Ce s-a activat sau s-a dezactivat, când și de ce. Puteți reveni la orice moment.', pastOpen: 'Deschideți',
+    bar: 'Bară de căutare', barText: 'În partea de sus a lui Offtopus. Ascunsă, revine cu lupa sau imediat ce scrieți.',
     theme: 'Aspect', themeText: 'Luminos, întunecat sau ca restul computerului.', themes: { '': 'Ca sistemul', light: 'Luminos', dark: 'Întunecat' },
     keys: 'Comenzi rapide', keyOpen: 'Deschidere:', keyTalk: 'Vorbire:', keyMode: 'Modul următor:', keyAll: 'Totul oprit:', keyNone: 'niciuna', change: 'Modificați',
     copy: 'Copie și partajare',

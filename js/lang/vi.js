@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Tìm hoặc ra lệnh',
     hint: 'Tìm, hoặc “tắt chặn quảng cáo”',
+    fold: 'Ẩn ô tìm kiếm', away: 'Đã ẩn ô tìm kiếm. Bấm kính lúp hoặc gõ một chữ bất kỳ để hiện lại',
     clear: 'Xóa',
     talk: 'Nói một lệnh',
     hush: 'Ngừng nghe',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Giữ Offtopus trong tầm mắt', pinText: 'Nhấp vào mảnh ghép cạnh thanh địa chỉ, rồi nhấp vào ghim cạnh Offtopus.',
     gained: '{name} vừa có thêm quyền',
     gainedText: 'Cập nhật {ago}, giờ nó có thể {can}. Chrome không hề nhắc đến.',
     trust: 'Tôi tin nó',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Chuyển thành chữ tại đây',
     pastText: 'Cái gì bật hoặc tắt, khi nào và vì sao. Bạn có thể quay về bất kỳ lúc nào.', pastOpen: 'Mở',
+    bar: 'Ô tìm kiếm', barText: 'Nằm trên cùng của Offtopus. Khi đã ẩn, nó trở lại khi bạn bấm kính lúp hoặc bắt đầu gõ.',
     theme: 'Giao diện', themeText: 'Sáng, tối, hoặc theo máy tính của bạn.', themes: { '': 'Theo hệ thống', light: 'Sáng', dark: 'Tối' },
     keys: 'Phím tắt', keyOpen: 'Mở:', keyTalk: 'Nói:', keyMode: 'Chế độ tiếp theo:', keyAll: 'Tắt tất cả:', keyNone: 'không có', change: 'Thay đổi',
     copy: 'Sao lưu và chia sẻ',

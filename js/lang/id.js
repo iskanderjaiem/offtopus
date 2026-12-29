@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Cari atau beri perintah',
     hint: 'Cari, atau “matikan pemblokir iklan”',
+    fold: 'Sembunyikan kolom pencarian', away: 'Kolom pencarian disembunyikan. Kaca pembesar atau huruf apa pun akan memunculkannya lagi',
     clear: 'Hapus',
     talk: 'Ucapkan perintah',
     hush: 'Berhenti mendengarkan',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Biarkan Offtopus tetap terlihat', pinText: 'Klik ikon potongan puzzle di samping kolom URL, lalu pin di sebelah Offtopus.',
     gained: '{name} punya kemampuan baru',
     gainedText: 'Diperbarui {ago}, kini bisa {can}. Chrome tidak menyebutkannya.',
     trust: 'Saya percaya',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Transkripsikan di sini',
     pastText: 'Apa yang aktif atau nonaktif, kapan dan mengapa. Anda bisa kembali ke saat mana pun.', pastOpen: 'Buka',
+    bar: 'Kolom pencarian', barText: 'Di bagian atas Offtopus. Jika disembunyikan, kolom ini muncul lagi lewat kaca pembesar, atau begitu Anda mengetik.',
     theme: 'Tampilan', themeText: 'Terang, gelap, atau seperti bagian lain komputer Anda.', themes: { '': 'Sama seperti sistem', light: 'Terang', dark: 'Gelap' },
     keys: 'Pintasan', keyOpen: 'Buka:', keyTalk: 'Bicara:', keyMode: 'Mode berikutnya:', keyAll: 'Matikan semua:', keyNone: 'tidak ada', change: 'Ubah',
     copy: 'Cadangan dan berbagi',

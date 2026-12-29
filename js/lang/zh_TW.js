@@ -30,6 +30,7 @@ export default {
   bar: {
     label: '搜尋或下指令',
     hint: '搜尋，或「關閉廣告封鎖器」',
+    fold: '收起搜尋列', away: '搜尋列已收起。點擊放大鏡或輸入任意字母即可恢復',
     clear: '清除',
     talk: '說出指令',
     hush: '停止聆聽',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: '讓 Offtopus 隨手可用', pinText: '點擊網址列旁的拼圖圖示，再點擊 Offtopus 旁的圖釘。',
     gained: '{name} 有了新權限',
     gainedText: '{ago}更新過，現在可以{can}。Chrome 沒有提到這件事。',
     trust: '我信任它',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: '在本機轉成文字',
     pastText: '什麼在何時、為何開啟或關閉。你可以回到任何時刻。', pastOpen: '開啟',
+    bar: '搜尋列', barText: '位於 Offtopus 頂端。收起後，點擊放大鏡或直接輸入即可恢復。',
     theme: '外觀', themeText: '淺色、深色，或與電腦的其他部分一致。', themes: { '': '與系統相同', light: '淺色', dark: '深色' },
     keys: '快速鍵', keyOpen: '開啟：', keyTalk: '說話：', keyMode: '下一個模式：', keyAll: '全部關閉：', keyNone: '無', change: '變更',
     copy: '備份和分享',

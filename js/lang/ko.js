@@ -30,6 +30,7 @@ export default {
   bar: {
     label: '검색하거나 명령하기',
     hint: '검색 또는 “광고 차단기 꺼줘”',
+    fold: '검색창 숨기기', away: '검색창을 숨겼어요. 돋보기를 누르거나 아무 글자나 입력하면 돌아와요',
     clear: '지우기',
     talk: '말로 명령하기',
     hush: '듣기 중지',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Offtopus를 잘 보이는 곳에 두세요', pinText: '주소창 옆의 퍼즐 조각을 클릭한 다음, Offtopus 옆의 핀을 클릭하세요.',
     gained: '{name}: 새 권한이 생겼어요',
     gainedText: '업데이트: {ago}. 이제 할 수 있는 일: {can}. Chrome은 알려 주지 않았어요.',
     trust: '믿을 수 있어요',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: '여기서 글로 바꾸기',
     pastText: '무엇이 언제, 왜 켜지고 꺼졌는지 보여줘요. 원하는 시점으로 돌아갈 수 있어요.', pastOpen: '열기',
+    bar: '검색창', barText: 'Offtopus 맨 위에 표시돼요. 숨겨도 돋보기를 누르거나 글자를 입력하면 돌아와요.',
     theme: '모양', themeText: '밝게, 어둡게, 또는 컴퓨터 설정에 맞게.', themes: { '': '시스템과 같게', light: '밝게', dark: '어둡게' },
     keys: '단축키', keyOpen: '열기:', keyTalk: '말하기:', keyMode: '다음 모드:', keyAll: '모두 끄기:', keyNone: '없음', change: '변경',
     copy: '백업 및 공유',

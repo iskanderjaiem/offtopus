@@ -30,6 +30,7 @@ export default {
   bar: {
     label: '搜索或下指令',
     hint: '搜索，或“关闭广告拦截器”',
+    fold: '收起搜索栏', away: '搜索栏已收起。点击放大镜或输入任意字母即可恢复',
     clear: '清除',
     talk: '说出指令',
     hush: '停止聆听',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: '让 Offtopus 随手可用', pinText: '点击地址栏旁边的拼图图标，然后点击 Offtopus 旁边的图钉。',
     gained: '{name} 有了新权限',
     gainedText: '{ago}更新过，现在可以{can}。Chrome 没有提到这一点。',
     trust: '我信任它',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: '在本机转写',
     pastText: '什么在何时、因何开启或关闭。您可以回到任意时刻。', pastOpen: '打开',
+    bar: '搜索栏', barText: '位于 Offtopus 顶部。收起后，点击放大镜或直接输入即可恢复。',
     theme: '外观', themeText: '浅色、深色，或与计算机的其余部分一致。', themes: { '': '与系统一致', light: '浅色', dark: '深色' },
     keys: '快捷键', keyOpen: '打开：', keyTalk: '说话：', keyMode: '下一个模式：', keyAll: '全部关闭：', keyNone: '无', change: '更改',
     copy: '备份和分享',

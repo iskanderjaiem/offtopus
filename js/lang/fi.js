@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Hae tai anna käsky',
     hint: 'Hae tai ”kytke mainosestot pois”',
+    fold: 'Piilota hakukenttä', away: 'Hakukenttä piilotettu. Suurennuslasi tai mikä tahansa kirjain tuo sen takaisin',
     clear: 'Tyhjennä',
     talk: 'Sano käsky',
     hush: 'Lopeta kuuntelu',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Pidä Offtopus näkyvissä', pinText: 'Napsauta osoitepalkin vieressä olevaa palapelin palaa ja sitten Offtopuksen nastaa.',
     gained: '{name} osaa nyt enemmän',
     gainedText: 'Päivitetty {ago}. Voi nyt {can}. Chrome ei maininnut siitä.',
     trust: 'Luotan siihen',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Kirjoita tekstiksi täällä',
     pastText: 'Mikä kytkettiin päälle tai pois, milloin ja miksi. Voit palata mihin tahansa hetkeen.', pastOpen: 'Avaa',
+    bar: 'Hakukenttä', barText: 'Offtopuksen yläreunassa. Piilotettuna se palaa suurennuslasista tai heti, kun kirjoitat.',
     theme: 'Ulkoasu', themeText: 'Vaalea, tumma tai kuten muu tietokoneesi.', themes: { '': 'Kuten järjestelmä', light: 'Vaalea', dark: 'Tumma' },
     keys: 'Pikanäppäimet', keyOpen: 'Avaa:', keyTalk: 'Puhu:', keyMode: 'Seuraava tila:', keyAll: 'Kaikki pois:', keyNone: 'ei mitään', change: 'Vaihda',
     copy: 'Varmuuskopio ja jakaminen',

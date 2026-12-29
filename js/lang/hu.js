@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Keressen, vagy adjon utasítást',
     hint: 'Keresés vagy „kapcsold ki a reklámszűrőt”',
+    fold: 'A kereső elrejtése', away: 'Kereső elrejtve. A nagyító vagy bármelyik betű visszahozza',
     clear: 'Törlés',
     talk: 'Utasítás kimondása',
     hush: 'Figyelés leállítása',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Legyen szem előtt az Offtopus', pinText: 'Kattintson a címsor melletti puzzledarabra, majd az Offtopus melletti gombostűre.',
     gained: '{name} már többre képes',
     gainedText: 'Frissítve: {ago}. Most már {can}. A Chrome nem említette.',
     trust: 'Megbízom benne',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Leírás ezen a gépen',
     pastText: 'Mi kapcsolt be vagy ki, mikor és miért. Bármelyik időpontra visszatérhet.', pastOpen: 'Megnyitás',
+    bar: 'Kereső', barText: 'Az Offtopus tetején. Ha elrejti, a nagyítóval vagy gépeléskor azonnal visszajön.',
     theme: 'Megjelenés', themeText: 'Világos, sötét, vagy mint a számítógép többi része.', themes: { '': 'Mint a rendszer', light: 'Világos', dark: 'Sötét' },
     keys: 'Gyorsbillentyűk', keyOpen: 'Megnyitás:', keyTalk: 'Beszéd:', keyMode: 'Következő mód:', keyAll: 'Minden ki:', keyNone: 'nincs', change: 'Módosítás',
     copy: 'Biztonsági mentés és megosztás',

@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Chercher ou donner un ordre',
     hint: 'Chercher, ou «\u00a0coupe l’anti-pub\u00a0»',
+    fold: 'Ranger la barre de recherche', away: 'Barre de recherche rangée. La loupe la ramène, ou n’importe quelle lettre',
     clear: 'Effacer',
     talk: 'Donner un ordre à la voix',
     hush: 'Arrêter l’écoute',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Gardez Offtopus sous les yeux', pinText: 'Cliquez sur la pièce de puzzle à côté de la barre d’adresse, puis sur l’épingle d’Offtopus.',
     gained: '{name} a de nouveaux droits',
     gainedText: 'Mise à jour {ago}, elle peut maintenant {can}. Chrome ne l’a pas signalé.',
     trust: 'Je lui fais confiance',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Transcrire ici',
     pastText: 'Ce qui s’est allumé ou coupé, quand et pourquoi. Vous pouvez revenir à n’importe quel moment.', pastOpen: 'Ouvrir',
+    bar: 'Barre de recherche', barText: 'En haut d’Offtopus. Une fois rangée, elle revient avec la loupe, ou dès que vous tapez une lettre.',
     theme: 'Apparence', themeText: 'Claire, sombre, ou comme le reste de votre ordinateur.', themes: { '': 'Comme le système', light: 'Claire', dark: 'Sombre' },
     keys: 'Raccourcis', keyOpen: 'Ouvrir\u00a0:', keyTalk: 'Parler\u00a0:', keyMode: 'Mode suivant\u00a0:', keyAll: 'Tout couper\u00a0:', keyNone: 'aucun', change: 'Modifier',
     copy: 'Sauvegarde et partage',

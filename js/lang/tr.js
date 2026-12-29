@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Arayın veya komut verin',
     hint: 'Arayın veya “reklam engelleyicileri kapat”',
+    fold: 'Arama alanını gizle', away: 'Arama alanı gizlendi. Büyüteç ya da herhangi bir harf onu geri getirir',
     clear: 'Temizle',
     talk: 'Sesli komut ver',
     hush: 'Dinlemeyi durdur',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Offtopus göz önünde dursun', pinText: 'Adres çubuğunun yanındaki yapboz parçasına, ardından Offtopus’un yanındaki raptiyeye tıklayın.',
     gained: '{name} artık daha yetkili',
     gainedText: 'Güncelleme: {ago}. Artık {can}. Chrome bundan söz etmedi.',
     trust: 'Güveniyorum',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Yazıya burada dök',
     pastText: 'Neyin, ne zaman ve neden açıldığı veya kapandığı. İstediğiniz ana dönebilirsiniz.', pastOpen: 'Aç',
+    bar: 'Arama alanı', barText: 'Offtopus’un en üstünde. Gizlendiğinde büyüteçle ya da yazmaya başladığınız anda geri gelir.',
     theme: 'Görünüm', themeText: 'Açık, koyu veya bilgisayarınızın geri kalanı gibi.', themes: { '': 'Sistem gibi', light: 'Açık', dark: 'Koyu' },
     keys: 'Kısayollar', keyOpen: 'Aç:', keyTalk: 'Konuş:', keyMode: 'Sonraki mod:', keyAll: 'Hepsini kapat:', keyNone: 'yok', change: 'Değiştir',
     copy: 'Yedekleme ve paylaşım',
