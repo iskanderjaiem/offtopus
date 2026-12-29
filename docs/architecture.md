@@ -4,10 +4,10 @@ Offtopus is a Manifest V3 extension written in plain JavaScript modules. The fil
 
 ## Two parts
 
-- **The popup and the full page** share `app.html`, `app.css` and `js/app.js`. They are drawn with Preact and htm, bundled in `lib/preact.js`.
+- **The popup and the full page** share `app.css` and `js/app.js`. They are drawn with Preact and htm, bundled in `lib/preact.js`. The only difference between `popup.html` and `app.html` is a class: that is how the code knows which one it is in, since not every browser gives a right answer to that question.
 - **The service worker**, `js/background.js`, sleeps most of the time. It wakes up for an alarm, a keyboard shortcut, the icon’s menu, a change in the installed extensions, a site on the user’s list, or a change asked for in the popup. Turning an extension off can close the open tab, and the popup with it: the service worker is there to finish.
 
-No code stays in web pages. Two small functions are injected into the current tab only, and only on demand: one reads slowness figures, the other shows the question card during a search.
+No code stays in web pages. Three small functions are injected into the current tab only, and only on demand: two read slowness figures, the other shows the question card during a search.
 
 ## Modules
 
@@ -83,7 +83,7 @@ When an extension goes off, Chrome closes every tab that shows one of its own pa
 Chrome gives no figure per extension, so Offtopus compares with and without.
 
 - **Memory**: it turns an extension off, then on again, and compares free memory each time.
-- **Slowness**: it reloads the page and adds up the long frames that no script of the site explains. It turns off a whole group first, and only splits it in halves where the page gets faster. An extension is checked again before it is named.
+- **Slowness**: it reloads the page and adds up the long frames that no script of the site explains. Chrome does not count them yet when a page has just been born, so Offtopus also asks the new page for an answer and times it: the page can only answer once the extensions are done. It turns off a whole group first, and only splits it in halves where the page gets faster. Whatever else the computer is doing can only add time, so the lowest of several readings is the right one. An extension is checked again, alone, before it is named.
 
 The results are estimates.
 
