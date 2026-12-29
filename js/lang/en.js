@@ -34,6 +34,7 @@ export default {
   bar: {
     label: 'Search or give an order',
     hint: 'Search, or “turn off ad blockers”',
+    fold: 'Put the search bar away', away: 'Search bar put away. The magnifier, or any letter, brings it back',
     clear: 'Clear',
     talk: 'Speak an order',
     hush: 'Stop listening',
@@ -312,6 +313,7 @@ export default {
   },
 
   card: {
+    pin: 'Keep Offtopus in sight', pinText: 'Click the puzzle piece next to the address bar, then the pin beside Offtopus.',
     gained: '{name} has new powers',
     gainedText: 'Updated {ago}, it can now {can}. Chrome didn’t mention it.',
     trust: 'I trust it',
@@ -408,6 +410,7 @@ export default {
     },
     voiceHere: 'Transcribe here',
     pastText: 'What went on or off, when and why. You can go back to any moment.', pastOpen: 'Open',
+    bar: 'Search bar', barText: 'At the top of Offtopus. Put away, it comes back with the magnifier, or as soon as you type.',
     theme: 'Appearance', themeText: 'Light, dark, or like the rest of your computer.', themes: { '': 'Same as the system', light: 'Light', dark: 'Dark' },
     keys: 'Shortcuts', keyOpen: 'Open:', keyTalk: 'Speak:', keyMode: 'Next mode:', keyAll: 'All off:', keyNone: 'none', change: 'Change',
     copy: 'Backup and sharing',

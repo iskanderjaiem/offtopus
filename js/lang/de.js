@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Suchen oder etwas anordnen',
     hint: 'Suchen, oder „Werbeblocker aus“',
+    fold: 'Suchfeld ausblenden', away: 'Suchfeld ausgeblendet. Die Lupe oder ein beliebiger Buchstabe holt es zurück',
     clear: 'Leeren',
     talk: 'Etwas per Sprache anordnen',
     hush: 'Nicht mehr zuhören',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Offtopus im Blick behalten', pinText: 'Klicken Sie neben der Adressleiste auf das Puzzleteil und dann auf die Stecknadel bei Offtopus.',
     gained: '{name} kann jetzt mehr',
     gainedText: 'Sie wurde {ago} aktualisiert und kann jetzt {can}. Chrome hat nichts davon gesagt.',
     trust: 'Ich vertraue ihr',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Hier umwandeln',
     pastText: 'Was wann und warum ein- oder ausging. Sie können zu jedem Moment zurück.', pastOpen: 'Öffnen',
+    bar: 'Suchfeld', barText: 'Ganz oben in Offtopus. Ist es ausgeblendet, kommt es mit der Lupe zurück, oder sobald Sie tippen.',
     theme: 'Aussehen', themeText: 'Hell, dunkel oder wie der Rest Ihres Computers.', themes: { '': 'Wie das System', light: 'Hell', dark: 'Dunkel' },
     keys: 'Tastenkürzel', keyOpen: 'Öffnen:', keyTalk: 'Sprechen:', keyMode: 'Nächster Modus:', keyAll: 'Alles aus:', keyNone: 'keins', change: 'Ändern',
     copy: 'Sicherung und Listen',

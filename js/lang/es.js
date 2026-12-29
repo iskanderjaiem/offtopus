@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Buscar o dar una orden',
     hint: 'Busca, o «apaga los antianuncios»',
+    fold: 'Ocultar el buscador', away: 'Buscador oculto. Vuelve con la lupa o con cualquier letra',
     clear: 'Borrar',
     talk: 'Dar una orden por voz',
     hush: 'Dejar de escuchar',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Ten Offtopus a la vista', pinText: 'Haz clic en la pieza de puzle junto a la barra de direcciones y luego en la chincheta de Offtopus.',
     gained: '{name} tiene nuevos poderes',
     gainedText: 'Actualizada {ago}, ahora puede {can}. Chrome no lo ha mencionado.',
     trust: 'Me fío de ella',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Transcribir aquí',
     pastText: 'Qué se encendió o se apagó, cuándo y por qué. Puedes volver a cualquier momento.', pastOpen: 'Abrir',
+    bar: 'Buscador', barText: 'Arriba del todo en Offtopus. Si lo ocultas, vuelve con la lupa o en cuanto escribes.',
     theme: 'Apariencia', themeText: 'Clara, oscura o como el resto de tu equipo.', themes: { '': 'Como el sistema', light: 'Clara', dark: 'Oscura' },
     keys: 'Atajos', keyOpen: 'Abrir:', keyTalk: 'Hablar:', keyMode: 'Modo siguiente:', keyAll: 'Apagar todo:', keyNone: 'ninguno', change: 'Cambiar',
     copy: 'Copia de seguridad y listas',

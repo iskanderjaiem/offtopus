@@ -4,7 +4,7 @@
 import { html, useEffect, useRef } from '../lib/preact.js';
 import { attachOrder } from './drag.js';
 import { L } from './lang.js';
-import { S, addMode, allModes, flipMode, modeChanged, modesHere, orderModes, renameMode, set } from './state.js';
+import { S, addMode, allModes, barHidden, flipMode, modeChanged, modesHere, orderModes, renameMode, set } from './state.js';
 import { Icon, Rename, openMenu } from './parts.js';
 
 function Chip({ m }) {
@@ -34,8 +34,10 @@ export function Modes() {
     cancel: () => set({ drag: null }),
   }), [S.exts.length < 3]);
   if (S.exts.length < 3) return null;
+  const away = barHidden();
   return html`<div class="modes" ref=${ref} role="group" aria-label=${L.mode.title}>
     ${list.map((m) => html`<${Chip} key=${m.id} m=${m}/>`)}
-    <button type="button" class="add-mode" aria-label=${L.mode.add} title=${L.mode.addHint} onClick=${() => { set({ menu: null }); addMode(); }}><${Icon} name="plus" size=${14}/>${list.length < 4 && L.mode.label}</button>
+    <button type="button" class="add-mode" aria-label=${L.mode.add} title=${L.mode.addHint} onClick=${() => { set({ menu: null }); addMode(); }}><${Icon} name="plus" size=${14}/>${list.length < (away ? 3 : 4) && L.mode.label}</button>
+    ${away && html`<button type="button" class="quiet find" aria-label=${L.bar.label} title=${L.bar.hint} onClick=${() => set({ find: true })}><${Icon} name="search" size=${18}/></button>`}
   </div>`;
 }

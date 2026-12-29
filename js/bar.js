@@ -3,7 +3,7 @@
 import { html, useEffect, useRef } from '../lib/preact.js';
 import { pickTranscript } from './commands.js';
 import { L } from './lang.js';
-import { IS_POPUP, S, answerTo, catalog, execute, flipExtension, lookAround, onSite, openList, openMicSettings, placeProblem, prepare, read, set, siteHere, weighable } from './state.js';
+import { IS_POPUP, S, answerTo, barHidden, catalog, execute, flipExtension, foldBar, lookAround, onSite, openList, openMicSettings, placeProblem, prepare, read, set, siteHere, weighable } from './state.js';
 import { Icon } from './parts.js';
 import { matches } from './tiles.js';
 import { announce } from './words.js';
@@ -96,7 +96,14 @@ export function VoicePanel() {
 export function Bar() {
   const input = useRef();
   const live = S.voice?.state === 'listening';
-  useEffect(() => { if (IS_POPUP) input.current?.focus(); }, []);
+  const away = barHidden();
+  // Ready to type at once. Put away, the field keeps the keyboard, out of sight: nothing typed is lost, not
+  // even accents in two keys, or the first letter of a Japanese word.
+  useEffect(() => {
+    if (!IS_POPUP || S.view !== 'home') return;
+    if (away) document.querySelector('main').scrollTop = 0;
+    input.current.focus({ preventScroll: true });
+  }, [away]);
   const cmd = S.query ? read(S.query) : null;
   useEffect(() => { if (['here', 'reads'].includes(cmd?.ask)) lookAround(); }, [cmd?.ask]);
   const other = cmd && special(cmd);
@@ -117,14 +124,15 @@ export function Bar() {
       ${cmd.unknown.map((u) => html`<span key=${u} class="unknown">${L.bar.nothing(u)}</span>`)}
       ${useless(cmd) && !cmd.unknown.length && html`<span class="unknown">${L.bar.which}</span>`}`;
   };
-  return html`<header class="bar"><form role="search" onSubmit=${submit}>
-    <label class="field"><${Icon} name="search" size=${17}/><span class="sr">${L.bar.label}</span>
-      <input ref=${input} id="q" type="text" autocomplete="off" spellcheck="false" placeholder=${L.bar.hint} value=${S.query}
-        onInput=${(e) => { if (S.voice) quiet(); set({ query: e.target.value, view: 'home', list: null, menu: null }); }}
+  return html`<header class=${`bar${away ? ' away' : ''}`}><form role="search" onSubmit=${submit}>
+    <div class="bar-line"><label class="field"><${Icon} name="search" size=${17}/><span class="sr">${L.bar.label}</span>
+      <input ref=${input} id="q" type="text" autocomplete="off" spellcheck="false" placeholder=${L.bar.hint} value=${S.query} tabindex=${away ? -1 : null}
+        onKeyDown=${(e) => { if (away && e.key === ' ') e.preventDefault(); }}
+        onInput=${(e) => { if (S.voice) quiet(); set({ query: e.target.value, find: true, view: 'home', list: null, menu: null }); }}
         onPaste=${(e) => { if (openList(e.clipboardData?.getData('text') || '')) e.preventDefault(); }}/>
       ${S.query && html`<button type="button" class="quiet" aria-label=${L.bar.clear} onClick=${() => { set({ query: '' }); input.current.focus(); }}><${Icon} name="close" size=${14}/></button>`}
-      ${canListen() && html`<button type="button" class="mic" aria-pressed=${String(live)} aria-label=${live ? L.bar.hush : L.bar.talk} title=${live ? L.bar.hush : L.bar.talk} onClick=${talk}><${Icon} name="mic" size=${19}/></button>`}
-    </label>
+      ${!away && canListen() && html`<button type="button" class="mic" aria-pressed=${String(live)} aria-label=${live ? L.bar.hush : L.bar.talk} title=${live ? L.bar.hush : L.bar.talk} onClick=${talk}><${Icon} name="mic" size=${19}/></button>`}
+    </label>${IS_POPUP && !away && html`<button type="button" class="quiet fold" aria-label=${L.bar.fold} title=${L.bar.fold} onClick=${foldBar}><${Icon} name="up" size=${15}/></button>`}</div>
     ${cmd && html`<button type="submit" class="preview" disabled=${blocked}><span>${lines()}</span>${!blocked && html`<kbd>${L.bar.enter}</kbd>`}</button>`}
   </form></header>`;
 }

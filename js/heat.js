@@ -3,7 +3,7 @@
 import { html, useEffect, useState } from '../lib/preact.js';
 import { NOTICEABLE } from './insights.js';
 import { L } from './lang.js';
-import { IS_POPUP, S, onSite, openFull, startWeighing, stopWeighing, toast, weighable } from './state.js';
+import { IS_POPUP, S, crowded, onSite, openFull, set, startWeighing, stopWeighing, toast, weighable } from './state.js';
 import { ExtIcon, Icon, costText, label, openMenu } from './parts.js';
 
 const SCALE = [[45, 29, 102], [94, 39, 153], [182, 52, 128], [240, 104, 60], [255, 197, 61]];
@@ -80,7 +80,8 @@ function useWidth() {
 
 let frozen = null; // while weighing, the blocks light up without moving
 
-function HeatMap({ exts }) {
+// still: only a picture, behind the question. The Tab key does not stop there.
+function HeatMap({ exts, still }) {
   frozen = S.weighing ? frozen || S.costs : null;
   const sizes = frozen || S.costs;
   const width = useWidth();
@@ -95,7 +96,7 @@ function HeatMap({ exts }) {
   // The smallest ones share a single block.
   const rest = items.length > most ? items.splice(most - 1) : [];
   if (rest.length) items.push({ rest, value: rest.reduce((a, i) => a + i.value, 0) });
-  return html`<div class="map">${tile(items, W, H).map((b) => (b.e ? html`<${Block} key=${b.e.id} b=${b} W=${W} H=${H}/>` : html`<${Rest} key="rest" b=${b} W=${W} H=${H}/>`))}</div>`;
+  return html`<div class="map" inert=${still}>${tile(items, W, H).map((b) => (b.e ? html`<${Block} key=${b.e.id} b=${b} W=${W} H=${H}/>` : html`<${Rest} key="rest" b=${b} W=${W} H=${H}/>`))}</div>`;
 }
 
 // The picture to show: the same map, without the icons, which belong to their authors.
@@ -131,9 +132,16 @@ export function Heat() {
     </section>`;
   }
 
+  // One line, which opens in place: what it weighs so far, or the question.
+  if (crowded() && !S.map) {
+    const [title, text] = weighed.length ? [L.weight(total), T.count(weighed.length)] : [T.title.join(' '), T.weigh(weighable().length)];
+    return html`<button type="button" class="heat line" aria-expanded="false" title=${T.label} onClick=${() => set({ map: true })}>
+      <span class="chip"><${Icon} name="scales" size=${20}/></span><span class="label"><b>${title}</b><span class="sub">${text}</span></span><${Icon} name="right" size=${14}/></button>`;
+  }
+
   if (!weighed.length) {
     return html`<section class="heat intro">
-      <${HeatMap} exts=${on}/>
+      <${HeatMap} exts=${on} still/>
       <div class="intro-text"><h1>${T.title[0]}<br/>${T.title[1]}</h1>
         <p>${S.lost >= 100 ? T.late(S.lost) : T.text(onSite())}</p>
         <button type="button" class="bright" disabled=${!weighable().length} onClick=${() => startWeighing()}><${Icon} name="scales" size=${17}/>${T.weigh(weighable().length)}</button></div>

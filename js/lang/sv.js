@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Sök eller ge en order',
     hint: 'Sök, eller ”stäng av annonsblockerare”',
+    fold: 'Dölj sökfältet', away: 'Sökfältet är dolt. Förstoringsglaset eller valfri bokstav tar fram det igen',
     clear: 'Rensa',
     talk: 'Säg en order',
     hush: 'Sluta lyssna',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Ha Offtopus framme', pinText: 'Klicka på pusselbiten bredvid adressfältet och sedan på nålen vid Offtopus.',
     gained: '{name} kan nu mer',
     gainedText: 'Uppdaterades {ago} och kan nu {can}. Chrome nämnde det inte.',
     trust: 'Jag litar på det',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Skriv ut här',
     pastText: 'Vad som slogs på eller stängdes av, när och varför. Du kan gå tillbaka till vilken stund som helst.', pastOpen: 'Öppna',
+    bar: 'Sökfält', barText: 'Högst upp i Offtopus. När det är dolt kommer det tillbaka med förstoringsglaset, eller så fort du skriver.',
     theme: 'Utseende', themeText: 'Ljust, mörkt eller som resten av datorn.', themes: { '': 'Som systemet', light: 'Ljust', dark: 'Mörkt' },
     keys: 'Kortkommandon', keyOpen: 'Öppna:', keyTalk: 'Prata:', keyMode: 'Nästa läge:', keyAll: 'Allt av:', keyNone: 'inget', change: 'Ändra',
     copy: 'Säkerhetskopia och delning',

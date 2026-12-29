@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Szukaj lub wydaj polecenie',
     hint: 'Szukaj albo „wyłącz blokery reklam”',
+    fold: 'Schowaj pole wyszukiwania', away: 'Pole wyszukiwania schowane. Wróci po kliknięciu lupy albo po wpisaniu dowolnej litery',
     clear: 'Wyczyść',
     talk: 'Wydaj polecenie głosem',
     hush: 'Przestań słuchać',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Miej Offtopusa pod ręką', pinText: 'Kliknij puzzel obok paska adresu, a potem pinezkę przy Offtopusie.',
     gained: '{name} może teraz więcej',
     gainedText: 'Zaktualizowano {ago}. Teraz może {can}. Chrome o tym nie wspomniał.',
     trust: 'Ufam mu',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Zapisuj tutaj',
     pastText: 'Co się włączyło lub wyłączyło, kiedy i dlaczego. Możesz wrócić do dowolnej chwili.', pastOpen: 'Otwórz',
+    bar: 'Pole wyszukiwania', barText: 'Na górze Offtopusa. Schowane wraca po kliknięciu lupy albo gdy tylko zaczniesz pisać.',
     theme: 'Wygląd', themeText: 'Jasny, ciemny albo taki jak w reszcie komputera.', themes: { '': 'Jak w systemie', light: 'Jasny', dark: 'Ciemny' },
     keys: 'Skróty', keyOpen: 'Otwórz:', keyTalk: 'Mów:', keyMode: 'Następny tryb:', keyAll: 'Wyłącz wszystko:', keyNone: 'brak', change: 'Zmień',
     copy: 'Kopia i udostępnianie',

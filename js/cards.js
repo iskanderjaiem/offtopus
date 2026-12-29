@@ -61,6 +61,8 @@ const CARDS = {
     const stop = async () => { await saveSettings({ newcomers: false }); await done(); };
     return { icon: 'puzzle', title: L.card.newcomer(nameOf(id)), text: L.card.newcomerText(groupOf(id)?.name, everywhere(S.byId.get(id))), shut: done, actions: [{ label: L.card.always, main: true, run: done }, { label: L.clear.some, run: now }, { label: L.card.stopAsking, run: stop }] };
   },
+  // Chrome hides the newcomers behind a puzzle piece, where they are soon forgotten.
+  pin: ({ key }) => ({ icon: 'pin', title: L.card.pin, text: L.card.pinText, shut: () => dismiss(key, FOREVER), actions: [] }),
   clear: () => ({
     icon: 'broom', shut: dropClear,
     ...(S.halfway ? { title: L.clear.paused, text: L.clear.halfway(Object.keys(S.halfway).length) } : { title: L.clear.offer(S.exts.filter((e) => e.enabled).length), text: L.clear.offerText(clearCount()) }),
@@ -85,6 +87,8 @@ const CARDS = {
 export function pickAdvice() {
   const urgent = news() || habitHere() || newcomer();
   if (urgent) return urgent;
+  // During the first two weeks, until it is closed once.
+  if (S.loose && !S.dismissed.pin && Date.now() - S.since < 14 * 86400000) return { kind: 'pin', key: 'pin' };
   const shopping = S.groups.some((g) => g.remind && g.items.length);
   const [first] = allAdvice();
   if (first?.kind === 'heavy') return first;
@@ -107,7 +111,7 @@ export function Card({ a }) {
   return html`<aside class="card">
     <span class="card-icon"><${Icon} name=${icon} size=${22}/></span>
     <div class="card-body"><div><h2>${title}</h2><p>${text}</p></div>
-      <div class="choices">${actions.map((c) => html`<button type="button" key=${c.label} class=${c.main ? 'main' : ''} onClick=${c.run}>${c.label}</button>`)}</div></div>
-    <button type="button" class="quiet shut" aria-label=${a.kind === 'clear' ? L.close : L.later} title=${a.kind === 'clear' ? L.close : L.later} onClick=${shut}><${Icon} name="close" size=${13}/></button>
+      ${actions.length > 0 && html`<div class="choices">${actions.map((c) => html`<button type="button" key=${c.label} class=${c.main ? 'main' : ''} onClick=${c.run}>${c.label}</button>`)}</div>`}</div>
+    <button type="button" class="quiet shut" aria-label=${['clear', 'pin'].includes(a.kind) ? L.close : L.later} title=${['clear', 'pin'].includes(a.kind) ? L.close : L.later} onClick=${shut}><${Icon} name="close" size=${13}/></button>
   </aside>`;
 }

@@ -41,6 +41,8 @@ if (!path || !existsSync(path)) {
   process.exit(1);
 }
 
+// One black pixel, for an icon.
+const DOT = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR42mNgAAAAAgAB5Sfe/AAAAABJRU5ErkJggg==', 'base64');
 // Made-up extensions to sort and to turn off. The last one is protected: it keeps tabs asleep.
 const temp = mkdtempSync(join(tmpdir(), 'offtopus-'));
 const others = {
@@ -52,7 +54,8 @@ const others = {
 const samples = Object.entries(others).map(([name, description], i) => {
   const sample = join(temp, `extension-${i}`);
   mkdirSync(sample);
-  writeFileSync(join(sample, 'manifest.json'), JSON.stringify({ manifest_version: 3, name, description, version: '1.0' }));
+  writeFileSync(join(sample, 'dot.png'), DOT);
+  writeFileSync(join(sample, 'manifest.json'), JSON.stringify({ manifest_version: 3, name, description, version: '1.0', icons: { 16: 'dot.png' } }));
   return sample;
 });
 
@@ -152,15 +155,33 @@ async function openPage(url) {
     }
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...event }, sessionId);
   };
+  const letter = async (key) => {
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key }, sessionId);
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key }, sessionId);
+  };
+  // A word being written with an input method, as in Japanese.
+  const compose = (text) => send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length }, sessionId);
+  // Closed, then opened again. first: what runs before the page itself.
+  const reopen = async (first = '') => {
+    await send('Page.enable', {}, sessionId);
+    const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: first }, sessionId);
+    await run('(() => { window.closed_ = true; setTimeout(() => location.reload()); })()');
+    const back = await until(`!window.closed_ && document.querySelectorAll('.group').length > 0`);
+    await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, sessionId);
+    return back;
+  };
+  const dark = (on) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: on ? 'dark' : 'light' }] }, sessionId);
   const height = (px) =>
     send('Emulation.setDeviceMetricsOverride', { width: 400, height: px, deviceScaleFactor: 1, mobile: false }, sessionId);
   await send('Emulation.setFocusEmulationEnabled', { enabled: true }, sessionId);
   const click = (selector) => run(`document.querySelector(${JSON.stringify(selector)}).click()`);
-  return { run, until, hold, height, click };
+  return { run, until, hold, letter, compose, reopen, dark, height, click };
 }
 
 const enabled = (ids) => `(await Promise.all(${JSON.stringify(ids)}.map((id) => chrome.management.get(id)))).map((e) => e.enabled).join()`;
 const GEAR = 'footer button:last-child';
+// The change is over: the page shows what Chrome says.
+const settled = `(await (async () => { const { S } = await import('./js/state.js'); const now = new Map((await chrome.management.getAll()).map((e) => [e.id, e.enabled])); return S.exts.every((e) => e.enabled === now.get(e.id)); })())`;
 
 async function test() {
   const ids = [];
@@ -188,25 +209,27 @@ async function test() {
     ok(await page.until(`document.querySelector('.toast')`), `${name}: a message says what happened`);
     await page.click(adblock);
     ok(await page.until(`${enabled(ads)} === 'true,true'`), `${name}: the same switch turns it back on`);
+    await page.until(settled);
 
     // Holding Enter down is still one press
     await page.run(
       `(() => { window.flips = 0; const count = ({ id }) => { window.flips += id === '${ads[0]}'; }; chrome.management.onDisabled.addListener(count); chrome.management.onEnabled.addListener(count); document.querySelector('${adblock}').focus(); })()`,
     );
     await page.hold('Enter', 13, 9);
+    await page.until('window.flips');
     await wait(400);
     ok((await page.run('window.flips')) === 1, `${name}: holding Enter down flips a switch once`);
-    await page.click(adblock);
-    await page.until(`${enabled(ads)} === 'true,true'`);
+    await page.until(settled);
 
-    // Everything goes off, except what is protected
-    await page.click('footer button');
-    ok(await page.until(`${enabled(ids)} === 'false,false,false,true'`), `${name}: a protected extension stays on`);
+    // Everything goes off, except what is protected, even while a group is still coming back on
+    await page.run(`(() => { document.querySelector('${adblock}').click(); document.querySelector('footer button').click(); })()`);
+    const all = (label) => page.until(`document.querySelector('footer button').textContent === '${label}'`);
+    await all('Turn all back on');
+    ok(await page.until(`${enabled(ids)} === 'false,false,false,true'`), `${name}: a protected extension stays on, and nothing else`);
     await page.click('footer button');
     ok(await page.until(`${enabled(ids)} === 'true,true,true,true'`), `${name}: everything comes back on`);
 
     // Off again, one turned on by hand, off once more: none is forgotten
-    const all = (label) => page.until(`document.querySelector('footer button').textContent === '${label}'`);
     await all('Turn all off');
     await wait(300);
     await page.click('footer button');
@@ -221,8 +244,9 @@ async function test() {
     await all('Turn all off');
 
     // The history: what changed, and the way back
+    await page.until(settled);
     await page.click(adblock);
-    await page.until(`${enabled(ads)} === 'false,false'`);
+    await page.until(`document.querySelector('.toast p')?.textContent === '2 extensions turned off'`);
     await page.run(`import('./js/state.js').then((s) => s.openHistory())`);
     ok(await page.until(`document.querySelectorAll('.past .row').length > 3`), `${name}: the history lists every change`);
     ok(await page.run(`document.querySelector('.past .name').textContent.startsWith('Turned off Ad blockers')`), `${name}: with the name of the group`);
@@ -354,10 +378,16 @@ async function test() {
         await page.until(`innerHeight === ${px} && ${edge('footer', 'bottom')} === ${px} && ${edge('.group', 'top')} < ${edge('footer', 'top')}`),
         `popup: the groups and the bottom bar fit in ${px} pixels`,
       );
-      await page.click('.go-below');
+      const button = `Boolean(document.querySelector('.go-below'))`;
+      ok(
+        await page.until(`${button} === (document.querySelector('main').scrollHeight > document.querySelector('main').clientHeight + 6)`),
+        `popup: the button that goes down is there only if something is out of sight, in ${px} pixels`,
+      );
+      if (await page.run(button)) await page.click('.go-below');
       await wait(500);
       ok(await page.run(`scrollY === 0 && ${edge('footer', 'bottom')} === ${px}`), `popup: going down stays inside, in ${px} pixels`);
     }
+    if (name === 'popup') await quietly(page, show);
     await show({ view: 'settings' });
     await page.until(`document.querySelector('.settings')`);
 
@@ -379,6 +409,109 @@ async function test() {
     ok((await page.run(answer).catch(() => 'nothing')) !== 'nothing', `${name}: the service worker answers`);
   }
   ok(!errors.length, `no error in the console\n${errors.join('\n')}`);
+}
+
+// The popup keeps to what is useful: the search bar can be put away, and the memory fits in one line.
+async function quietly(page, show) {
+  const away = `document.querySelector('.bar').offsetHeight === 0`;
+  const ready = `document.querySelector('.bar').offsetHeight > 40 && document.activeElement.id === 'q'`;
+  await page.reopen();
+  ok(await page.until(`${away} && document.querySelector('.find') && document.activeElement.id === 'q'`), 'popup: with few extensions, the search bar starts put away');
+  await page.hold('ArrowDown', 40, 1);
+  ok(await page.run(`document.activeElement === document.querySelector('.modes .enter')`), 'popup: from there, the arrows start with the first button');
+  await page.click('.find');
+  ok(await page.until(ready), 'popup: the magnifier brings it back, ready to type');
+  await page.click('.fold');
+  ok(await page.until(`${away} && !document.querySelector('.toast')`), 'popup: the arrow puts it away again, without a word');
+  await page.letter('c');
+  ok(await page.until(`${ready} && document.getElementById('q').value === 'c'`), 'popup: the first letter brings it back too, and is not lost');
+  await page.reopen();
+  await page.until(away);
+  await page.compose('か');
+  await page.compose('かい');
+  ok(await page.until(`${ready} && document.getElementById('q').value === 'かい'`), 'popup: so does the first letter of a Japanese word');
+  await page.reopen();
+
+  await show({ view: 'settings', query: '', find: false });
+  await page.until(`document.querySelector('.settings')`);
+  const choice = `document.querySelector('.settings .switch[aria-label="Search bar"]')`;
+  const saved = (bar) => page.until(`(await chrome.storage.local.get('settings')).settings.bar === '${bar}'`);
+  await page.run(`(() => { ${choice}.scrollIntoView({ block: 'center' }); ${choice}.focus(); })()`);
+  await page.click('.settings .switch[aria-label="Search bar"]');
+  await saved('shown');
+  await page.click('.settings .switch[aria-label="Search bar"]');
+  await saved('away');
+  await wait(200);
+  ok(await page.run(`document.querySelector('main').scrollTop > 100 && document.activeElement === ${choice}`), 'popup: its switch does not move the settings');
+  await page.click('.settings .switch[aria-label="Search bar"]');
+  await saved('shown');
+  await page.reopen();
+  ok(await page.until(ready), 'popup: kept in the settings, it is there on opening');
+  await page.click('.fold');
+  ok(await page.until(`${away} && document.querySelector('.toast')?.textContent.includes('brings it back')`), 'popup: put away for good, it says how to find it again');
+  await page.click('.toast-actions button');
+  ok(await page.until(ready), 'popup: one press takes that back');
+  await page.click('.fold');
+  await page.until(away);
+  await page.reopen();
+  ok(await page.until(away), 'popup: put away, it stays away');
+
+  ok(await page.run(`document.querySelector('.group[data-id="cashback"] .only')?.textContent === 'Coin Jar'`), 'popup: a group of one says which one');
+  const edge = `getComputedStyle(document.querySelector('.mini img')).filter`;
+  await page.dark(true);
+  ok(await page.until(`${edge}.includes('drop-shadow(rgb(255, 255, 255)')`), 'popup: in the dark, a black icon gets a light edge');
+  await page.dark(false);
+  ok(await page.until(`${edge}.includes('rgba(0, 0, 0, 0)')`), 'popup: and nothing in the light');
+
+  // Eight groups: the map would be cut off
+  ok(await page.run(`!document.querySelector('.heat.line')`), 'popup: with few groups, the memory takes its room');
+  await page.run(
+    `(async () => { const { groups } = await chrome.storage.local.get('groups'); window.before = groups; const now = groups.filter((g) => g.items.length); while (now.length < 8) now.push({ id: 'g' + now.length, name: 'Mine', color: 'bleu', glyph: 'star', items: [], mine: true }); await chrome.storage.local.set({ groups: [...now, ...groups.filter((g) => !g.items.length)] }); })()`,
+  );
+  ok(await page.until(`document.querySelector('.heat.line') && document.querySelector('.new-tile.alone')`), 'popup: with eight groups, one line is enough for the memory');
+  await page.click('.heat.line');
+  ok(await page.until(`document.querySelector('.heat.intro .bright')`), 'popup: which opens in place');
+  await page.run(`chrome.storage.local.set({ groups: window.before })`);
+  await page.until(`!document.querySelector('.new-tile.alone')`);
+
+  // A list can be pasted without looking for the search field. What is typed or pasted stays within reach.
+  const paste = (text) =>
+    page.run(`(() => { const data = new DataTransfer(); data.setData('text', ${JSON.stringify(text)}); document.querySelector('main').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })); })()`);
+  await page.reopen();
+  await paste('Bird Song https://chromewebstore.google.com/detail/bird-song/abcdefghijklmnopabcdefghijklmnop');
+  ok(await page.until(`document.querySelector('.shared .name')?.textContent === 'Bird Song'`), 'popup: a list can be pasted anywhere');
+  await page.click('.shared .quiet');
+  await paste('coin');
+  ok(await page.until(`${ready} && document.querySelector('.results .name')?.textContent.includes('Coin Jar')`), 'popup: a pasted word is looked for');
+  for (let i = 0; i < 4; i++) await page.hold('Backspace', 8, 1);
+  await wait(200);
+  ok(await page.run(`${ready} && document.getElementById('q').value === ''`), 'popup: once erased, the search bar is still there');
+
+  // The name of a new mode is not hidden by the magnifier
+  await page.reopen();
+  await page.click('.add-mode');
+  await page.until(`document.querySelector('.modes .rename')`);
+  await wait(200);
+  ok(
+    await page.run(`document.querySelector('.modes .rename').getBoundingClientRect().right <= document.querySelector('.find').getBoundingClientRect().left + 1`),
+    'popup: the name of a new mode shows in full, beside the magnifier',
+  );
+  await page.hold('Escape', 27, 1);
+  await page.run(`(async () => { const s = await import('./js/state.js'); await s.removeMode(s.allModes().at(-1).id); s.set({ toast: null }); })()`);
+
+  // Behind the puzzle piece, it would be forgotten
+  const hidden = `chrome.extension.getViews = () => [window]; chrome.action.getUserSettings = async () => ({ isOnToolbar: false });`;
+  const card = `document.querySelector('.card h2')?.textContent === 'Keep Offtopus in sight'`;
+  await page.reopen(`${hidden} Object.defineProperty(navigator, 'userAgent', { value: navigator.userAgent + ' Edg/127.0.0.0' });`);
+  await wait(300);
+  ok(!(await page.run(card)), 'popup: in Edge, which has no pin, it does not speak of one');
+  await page.reopen(hidden);
+  ok(await page.until(card), 'popup: not pinned, it says how to be');
+  await page.click('.card .shut');
+  await page.until(`(await chrome.storage.local.get('dismissed')).dismissed.pin`);
+  await page.reopen(hidden);
+  ok(!(await page.run(card)), 'popup: closed once, it does not ask again');
+  await page.reopen();
 }
 
 test()

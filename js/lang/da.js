@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Søg, eller giv en ordre',
     hint: 'Søg, eller “sluk annonceblokkere”',
+    fold: 'Skjul søgefeltet', away: 'Søgefeltet er skjult. Luppen eller et vilkårligt bogstav henter det frem igen',
     clear: 'Ryd',
     talk: 'Sig en ordre',
     hush: 'Stop med at lytte',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Hold Offtopus synlig', pinText: 'Klik på puslespilsbrikken ved siden af adresselinjen og derefter på nålen ud for Offtopus.',
     gained: '{name} kan nu mere',
     gainedText: 'Opdateret {ago} og kan nu {can}. Chrome nævnte det ikke.',
     trust: 'Jeg stoler på den',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Skriv ned her',
     pastText: 'Hvad der blev tændt eller slukket, hvornår og hvorfor. Du kan gå tilbage til et hvilket som helst tidspunkt.', pastOpen: 'Åbn',
+    bar: 'Søgefelt', barText: 'Øverst i Offtopus. Når det er skjult, kommer det frem med luppen, eller så snart du skriver.',
     theme: 'Udseende', themeText: 'Lyst, mørkt eller som resten af din computer.', themes: { '': 'Som systemet', light: 'Lyst', dark: 'Mørkt' },
     keys: 'Genveje', keyOpen: 'Åbn:', keyTalk: 'Tal:', keyMode: 'Næste tilstand:', keyAll: 'Alt slukket:', keyNone: 'ingen', change: 'Skift',
     copy: 'Sikkerhedskopi og deling',

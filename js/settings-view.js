@@ -1,7 +1,7 @@
 import { html, useEffect, useState } from '../lib/preact.js';
 import { sitesIn } from './habits.js';
 import { L, LANGS } from './lang.js';
-import { IS_POPUP, S, allow, allowed, canWatchSites, clearCount, copyList, forgetHabits, nameOfKey, openClear, openCopy, openEarlier, openFull, openHistory, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, tell, unpin } from './state.js';
+import { IS_POPUP, S, allow, allowed, barAway, canWatchSites, clearCount, copyList, forgetHabits, nameOfKey, openClear, openCopy, openEarlier, openFull, openHistory, openIssue, openShortcuts, openSource, refresh, resetGroups, saveCopy, saveSettings, set, tell, unpin } from './state.js';
 import { Icon, Switch } from './parts.js';
 import { bare } from './store.js';
 import { dayOf } from './words.js';
@@ -64,6 +64,13 @@ function Appearance() {
     <select value=${S.settings.theme} aria-label=${T.theme} onChange=${(e) => saveSettings({ theme: e.target.value })}>${Object.entries(T.themes).map(([code, name]) => html`<option key=${code} value=${code}>${name}</option>`)}</select></div>`;
 }
 
+function SearchBar() {
+  const T = L.settings;
+  const shown = !barAway();
+  return html`<div class="setting"><${Icon} name="search" size=${20}/><div><h2>${T.bar}</h2><p>${T.barText}</p></div>
+    <${Switch} on=${shown} label=${T.bar} onFlip=${() => { set({ find: false }); saveSettings({ bar: shown ? 'away' : 'shown' }); }}/></div>`;
+}
+
 function About() {
   const T = L.settings;
   return html`<div class="setting about"><${Icon} name="code" size=${20}/><div><h2>Offtopus ${chrome.runtime.getManifest().version}</h2><p>${T.about}</p>
@@ -98,6 +105,7 @@ export function SettingsView() {
     <div class="setting"><${Icon} name="puzzle" size=${20}/><div><h2>${T.sort}</h2><p>${T.sortText}</p></div><button type="button" class="soft" onClick=${resetGroups}>${T.sortDo}</button></div>
     <${Language}/>
     <${Appearance}/>
+    ${IS_POPUP && html`<${SearchBar}/>`}
     <${About}/>
   </div>`;
 }

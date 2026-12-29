@@ -1,6 +1,24 @@
 # Changelog
 
-Version numbers follow [Semantic Versioning](https://semver.org). The last number goes up for a fix, the middle one for a new feature, the first one for a change that affects a saved setup.
+The last number of a version goes up for fixes and small improvements, the middle one for a new feature, the first one for a change that affects a saved setup.
+
+## 1.4.3 (December 29, 2026)
+
+- **Added**: the search bar can be put away. Press the arrow beside it: a magnifier stays, and any letter you type brings the bar back. With fewer than ten extensions, it starts that way. To keep it in sight for good, see **Search bar** in the settings.
+
+  <img src="https://raw.githubusercontent.com/iskanderjaiem/offtopus/v1.4.3/docs/images/1.4.3-search.gif" width="360" alt="One click on the arrow puts the search bar away, and the groups move up. The word “cash” is typed: the bar comes back with two extensions. One more click, and it is gone again.">
+
+- **Added**: during its first two weeks, if Offtopus hides behind Chrome’s puzzle piece, a card says how to pin it. Close it once, and it does not come back.
+- **Changed**: with many groups, the memory map no longer gets cut off at the bottom of the popup. It starts as one line, and opens with a click.
+- **Changed**: a group of one extension says which one.
+- **Changed**: the dark colors are closer to Chrome’s own, and the search bar no longer stands out more than the groups.
+- **Fixed**: black icons could hardly be seen on the dark background, nor white ones on the light one. They now have a thin edge.
+- **Fixed**: a list of extensions can be pasted as soon as Offtopus is open, without looking for the search field first.
+- **Fixed**: after a weighing, an unrelated card could push the result out of sight.
+- **Fixed**: “Turn all off”, pressed while a group was still coming back on, left that group on.
+- **Fixed**: the scales at the bottom did nothing when the memory map was already in sight. They now only show when there is something further down.
+
+Extension names in the picture are made up.
 
 ## 1.4.2 (December 29, 2026)
 

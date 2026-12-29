@@ -30,6 +30,7 @@ export default {
   bar: {
     label: '検索または指示',
     hint: '検索、または「広告ブロックをオフ」',
+    fold: '検索欄をしまう', away: '検索欄をしまいました。虫めがねを押すか、文字を入力すると戻ります',
     clear: 'クリア',
     talk: '声で指示する',
     hush: '聞き取りを止める',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Offtopus をいつも見える場所に', pinText: 'アドレスバーの横にあるパズルのアイコンをクリックし、Offtopus の横のピンを押してください。',
     gained: '{name} に新しい権限',
     gainedText: '更新：{ago}。{can}ことができるようになりました。Chrome からの説明はありませんでした。',
     trust: '信頼する',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'ここで文字にする',
     pastText: '何が、いつ、なぜオンやオフになったか。どの時点にも戻せます。', pastOpen: '開く',
+    bar: '検索欄', barText: 'Offtopus のいちばん上に表示します。しまっても、虫めがねを押すか文字を入力すると戻ります。',
     theme: '外観', themeText: 'ライト、ダーク、またはパソコンに合わせる。', themes: { '': 'システムと同じ', light: 'ライト', dark: 'ダーク' },
     keys: 'ショートカット', keyOpen: '開く：', keyTalk: '話す：', keyMode: '次のモード：', keyAll: 'すべてオフ：', keyNone: 'なし', change: '変更',
     copy: 'バックアップと共有',

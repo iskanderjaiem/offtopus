@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Zoek of geef een opdracht',
     hint: 'Zoek, of “zet adblockers uit”',
+    fold: 'Zoekveld verbergen', away: 'Zoekveld verborgen. Met het vergrootglas of een willekeurige letter komt het terug',
     clear: 'Wissen',
     talk: 'Een opdracht inspreken',
     hush: 'Stoppen met luisteren',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Houd Offtopus in het zicht', pinText: 'Klik op het puzzelstukje naast de adresbalk en dan op de punaise bij Offtopus.',
     gained: '{name} kan nu meer',
     gainedText: 'Bijgewerkt: {ago}. Kan nu {can}. Chrome heeft er niets over gezegd.',
     trust: 'Ik vertrouw hem',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Hier uitschrijven',
     pastText: 'Wat aan- of uitging, wanneer en waarom. Je kunt naar elk moment terug.', pastOpen: 'Openen',
+    bar: 'Zoekveld', barText: 'Bovenaan in Offtopus. Als het verborgen is, komt het terug met het vergrootglas, of zodra je typt.',
     theme: 'Uiterlijk', themeText: 'Licht, donker of zoals de rest van je computer.', themes: { '': 'Zoals het systeem', light: 'Licht', dark: 'Donker' },
     keys: 'Sneltoetsen', keyOpen: 'Openen:', keyTalk: 'Praten:', keyMode: 'Volgende modus:', keyAll: 'Alles uit:', keyNone: 'geen', change: 'Wijzigen',
     copy: 'Back-up en delen',

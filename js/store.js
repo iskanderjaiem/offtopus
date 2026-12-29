@@ -42,7 +42,7 @@ export const DEFAULTS = {
   unsynced: false, // the last backup was too big for Chrome to sync
   words: null, // { code, version, texts }: for the service worker, if you chose another language than Chrome's
   copies: [], // [{ at, text }]: the setup of the last days, one a day, the last one first
-  settings: { remind: false, notify: false, unusedDays: 60, autoReload: false, lang: '', newcomers: false, theme: '' },
+  settings: { remind: false, notify: false, unusedDays: 60, autoReload: false, lang: '', newcomers: false, theme: '', bar: '' },
 };
 
 export async function load() {
@@ -130,7 +130,7 @@ export async function restore(copy) {
   }));
   if (!groups.some((g) => g.id === 'other')) return false;
   const { settings } = await load();
-  const { unusedDays, autoReload, lang, theme } = copy.settings || {};
+  const { unusedDays, autoReload, lang, theme, bar } = copy.settings || {};
   await chrome.storage.local.set({
     groups,
     homes: only(copy.homes, isText),
@@ -143,7 +143,7 @@ export async function restore(copy) {
     modes: copy.modes ? cleanModes(copy.modes) : null,
     nicks: only(copy.nicks, (v) => isText(v) && v.length <= 40),
     notes: only(copy.notes, (v) => isText(v) && v.length <= 200),
-    settings: { ...settings, unusedDays: Number.isFinite(unusedDays) ? unusedDays : settings.unusedDays, autoReload: autoReload === true, lang: isText(lang) ? lang : '', theme: ['light', 'dark'].includes(theme) ? theme : '' },
+    settings: { ...settings, unusedDays: Number.isFinite(unusedDays) ? unusedDays : settings.unusedDays, autoReload: autoReload === true, lang: isText(lang) ? lang : '', theme: ['light', 'dark'].includes(theme) ? theme : '', bar: ['shown', 'away'].includes(bar) ? bar : '' },
   });
   return true;
 }

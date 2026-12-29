@@ -7,6 +7,12 @@ Offtopus is a Manifest V3 extension written in plain JavaScript modules. The fil
 - **The popup and the full page** share `app.css` and `js/app.js`. They are drawn with Preact and htm, bundled in `lib/preact.js`. The only difference between `popup.html` and `app.html` is a class: that is how the code knows which one it is in, since not every browser gives a right answer to that question.
 - **The service worker**, `js/background.js`, sleeps most of the time. It wakes up for an alarm, a keyboard shortcut, the icon’s menu, a change in the installed extensions, a site on the user’s list, or a change asked for in the popup. Turning an extension off can close the open tab, and the popup with it: the service worker is there to finish.
 
+The popup is small, so it puts the groups first. The rest gives way:
+
+- With fewer than ten extensions, the search bar starts put away. The field stays in the page, out of sight, and keeps the keyboard: nothing typed is lost, not even with an input method.
+- With so many groups that the memory map would be cut off, it starts as one line. `crowded()` in `state.js` decides.
+- During the first two weeks, a card says how to pin Offtopus, if Chrome answers that it is not on the toolbar.
+
 No code stays in web pages. Three small functions are injected into the current tab only, and only on demand: two read slowness figures, the other shows the question card during a search.
 
 ## Modules

@@ -30,6 +30,7 @@ export default {
   bar: {
     label: 'Hledat nebo zadat příkaz',
     hint: 'Hledat, nebo „vypni blokátory reklam“',
+    fold: 'Skrýt vyhledávací pole', away: 'Vyhledávací pole je skryté. Vrátí ho lupa nebo libovolné písmeno',
     clear: 'Vymazat',
     talk: 'Říct příkaz',
     hush: 'Přestat poslouchat',
@@ -308,6 +309,7 @@ export default {
   },
 
   card: {
+    pin: 'Mějte Offtopus na očích', pinText: 'Klikněte na dílek puzzle vedle adresního řádku a potom na špendlík u Offtopusu.',
     gained: '{name} teď umí víc',
     gainedText: 'Aktualizováno {ago}. Teď může {can}. Chrome se o tom nezmínil.',
     trust: 'Věřím mu',
@@ -404,6 +406,7 @@ export default {
     },
     voiceHere: 'Přepisovat tady',
     pastText: 'Co se zapnulo nebo vypnulo, kdy a proč. Můžete se vrátit k libovolnému okamžiku.', pastOpen: 'Otevřít',
+    bar: 'Vyhledávací pole', barText: 'Nahoře v Offtopusu. Skryté se vrátí po kliknutí na lupu, nebo jakmile začnete psát.',
     theme: 'Vzhled', themeText: 'Světlý, tmavý, nebo jako zbytek počítače.', themes: { '': 'Podle systému', light: 'Světlý', dark: 'Tmavý' },
     keys: 'Zkratky', keyOpen: 'Otevřít:', keyTalk: 'Mluvit:', keyMode: 'Další režim:', keyAll: 'Vypnout vše:', keyNone: 'žádná', change: 'Změnit',
     copy: 'Záloha a sdílení',
