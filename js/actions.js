@@ -36,7 +36,7 @@ export async function show(windowId) {
 // Reopening tabs closes the popup: open it again, with what it had to say, see SAID in state.js.
 export async function giveBack(tabs, say = '', below = false) {
   if (!tabs.length) return;
-  const popup = (await chrome.runtime.getContexts({ contextTypes: ['POPUP'] })).length > 0;
+  const popup = (await chrome.runtime.getContexts({ documentUrls: [chrome.runtime.getURL('popup.html')] })).length > 0;
   await reopen(tabs);
   if (!popup) return;
   if (say) await chrome.storage.session.set({ said: { say, below, at: Date.now() } });

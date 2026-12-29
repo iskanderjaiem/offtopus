@@ -9,7 +9,7 @@ import { delimiter, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const folder = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
-const { version } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
+const { version, action } = JSON.parse(readFileSync(join(folder, 'manifest.json'), 'utf8'));
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const load = (file) => import(pathToFileURL(join(folder, file)));
 
@@ -168,9 +168,14 @@ async function test() {
   const { id } = await send('Extensions.loadUnpacked', { path: folder });
   const ads = ids.slice(0, 2);
 
-  for (const [name, address] of Object.entries({ popup: 'app.html?popup', 'full page': 'app.html' })) {
+  for (const [name, address] of Object.entries({ popup: action.default_popup, 'full page': 'app.html' })) {
     const page = await openPage(`chrome-extension://${id}/${address}`);
     ok(await page.until(`document.querySelectorAll('.group').length > 0`), `${name}: the groups show`);
+    // Opened in a tab, Chrome says what Vivaldi always says: no popup is open.
+    ok(
+      await page.run(`!chrome.extension.getViews({ type: 'popup' }).length && document.documentElement.classList.contains('popup') === ${name === 'popup'}`),
+      `${name}: it knows what it is without asking the browser`,
+    );
 
     // A group goes off, then comes back
     const adblock = '.group[data-id="adblock"] .head .switch';
@@ -339,14 +344,19 @@ async function test() {
     ok(await page.run(`document.activeElement.value === 'Quiet'`), `${name}: a redraw does not erase the name being typed`);
     await page.hold('Escape', 27, 1);
 
-    // Chrome zoomed in: the popup is shorter, and the bottom bar stays in sight
-    for (const px of name === 'popup' ? [600, 480, 400, 300] : []) {
+    // Whatever height the browser gives the popup, and even if it changes its mind, the groups and the
+    // bottom bar are in sight, and going down to the memory moves nothing else.
+    for (const px of name === 'popup' ? [600, 480, 400, 300, 180, 600] : []) {
       await page.height(px);
-      const bottom = `Math.round(document.querySelector('footer').getBoundingClientRect().bottom)`;
+      const edge = (what, side) => `Math.round(document.querySelector('${what}').getBoundingClientRect().${side})`;
+      await page.run(`(() => { document.querySelector('main').scrollTop = 0; })()`);
       ok(
-        await page.until(`innerHeight === ${px} && ${bottom} === ${px} && document.documentElement.scrollHeight === ${px}`),
-        `popup: everything fits in ${px} pixels`,
+        await page.until(`innerHeight === ${px} && ${edge('footer', 'bottom')} === ${px} && ${edge('.group', 'top')} < ${edge('footer', 'top')}`),
+        `popup: the groups and the bottom bar fit in ${px} pixels`,
       );
+      await page.click('.go-below');
+      await wait(500);
+      ok(await page.run(`scrollY === 0 && ${edge('footer', 'bottom')} === ${px}`), `popup: going down stays inside, in ${px} pixels`);
     }
     await show({ view: 'settings' });
     await page.until(`document.querySelector('.settings')`);
