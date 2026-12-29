@@ -93,11 +93,6 @@ onDraw(() => {
     keep('lang', S.settings.lang);
     document.documentElement.dataset.theme = kept.theme;
   }
-  if (IS_POPUP && S.view !== 'cart' && document.documentElement.classList.contains('at-cart')) {
-    document.documentElement.style.removeProperty('--tall');
-    clearTimeout(growing);
-    growing = setTimeout(() => { growing = 0; fit(); }, 400);
-  }
   document.documentElement.classList.toggle('at-cart', S.view === 'cart');
   document.documentElement.classList.toggle('at-clear', S.view === 'clear');
   document.documentElement.lang = L.code;
@@ -105,13 +100,6 @@ onDraw(() => {
   render(html`<${App}/>`, root);
 });
 
-document.documentElement.classList.toggle('popup', IS_POPUP);
-// Where Chrome is zoomed in, the popup is not as tall as asked for. What is inside has to fit in it, or
-// else the bottom bar would be out of sight.
-// Back from the offer, which is shorter, the popup takes a moment to grow: measure it after that.
-let growing;
-const fit = () => { if (!growing && innerHeight < document.body.scrollHeight) document.documentElement.style.setProperty('--tall', `${innerHeight}px`); };
-if (IS_POPUP) window.addEventListener('resize', fit);
 const session = await chrome.storage.session.get({ weighing: null, hunt: null, cart: null, clear: null, listen: 0, intro: 0, said: null });
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 S.tab = tab ? { id: tab.id, windowId: tab.windowId, url: tab.url || '' } : null;

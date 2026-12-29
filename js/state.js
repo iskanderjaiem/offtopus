@@ -22,7 +22,9 @@ import { report, ruled, when, whoIn } from './words.js';
 
 const DAY = 86400000;
 
-export const IS_POPUP = (chrome.extension.getViews?.({ type: 'popup' }) || []).includes(window) || location.search === '?popup';
+// popup.html says so itself. Asking the browser is not enough: Vivaldi answers that no popup is open, even
+// from inside it.
+export const IS_POPUP = document.documentElement.classList.contains('popup');
 
 export const S = {
   exts: [], byId: new Map(), groups: [], locked: new Set(), costs: {}, page: null, changes: {}, minuteries: {}, timers: {},

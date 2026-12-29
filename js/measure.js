@@ -25,8 +25,8 @@ export const settle = (gaps) => {
 
 // Runs in the page. For each long frame of more than 50 ms, Chrome lists the scripts of the site, but
 // not those of extensions: a long frame with no script is theirs. Wait until the page has been calm
-// for a while, so as not to count in the middle of things.
-export function readFrames(calm) {
+// for a while, so as not to count in the middle of things. from: what came earlier is counted elsewhere.
+export function readFrames(calm, from) {
   return new Promise((done) => {
     const found = [];
     let timer;
@@ -34,7 +34,7 @@ export function readFrames(calm) {
     const later = () => { clearTimeout(timer); timer = setTimeout(finish, calm); };
     try {
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) if (!e.scripts.length) found.push(Math.round(e.renderStart ? e.renderStart - e.startTime : e.duration));
+        for (const e of list.getEntries()) if (!e.scripts.length) found.push(Math.round((e.renderStart || e.startTime + e.duration) - Math.max(e.startTime, from)));
         later();
       }).observe({ type: 'long-animation-frame', buffered: true });
     } catch { /* old version of Chrome */ }
@@ -43,8 +43,8 @@ export function readFrames(calm) {
   });
 }
 
-export async function framesOf(tabId, calm = 100) {
-  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: readFrames, args: [calm] });
+export async function framesOf(tabId, calm = 100, from = 0) {
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: readFrames, args: [calm, from] });
   return result || [];
 }
 
@@ -61,60 +61,74 @@ export async function reload(tabId, limit = 10000) {
   await loaded;
 }
 
+// Chrome does not count long frames yet when a page has just been born, which is when ad blockers and
+// dark modes do their work. So we knock at its door: it can only answer once they are done.
+const answer = () => ({ born: performance.timeOrigin, begun: performance.timing.domLoading - performance.timeOrigin, at: performance.now() });
+const knock = (tabId) => chrome.scripting.executeScript({ target: { tabId }, func: answer, injectImmediately: true }).then(([{ result }]) => result, () => null);
+
 export async function reloadAndRead(tabId) {
-  await reload(tabId);
+  const old = await knock(tabId);
+  let over = !old;
+  let first = null;
+  const loaded = reload(tabId).finally(() => { over = true; });
+  while (!first && !over) {
+    const now = await knock(tabId);
+    if (now && now.born !== old.born) first = now; else await wait(5);
+  }
+  await loaded;
   await wait(100);
-  return framesOf(tabId, 500); // many extensions start right after the page has loaded
+  const start = first ? Math.max(0, Math.round(first.at - first.begun)) : 0;
+  return [start, ...await framesOf(tabId, 500, first?.at)]; // many extensions start right after the page has loaded
 }
 
 // Finds the slow ones without testing each extension: turn off a whole group, and only dig, half by
 // half, where the page gets faster. read(ids) reloads the page without these extensions and returns
 // its total delay. We compare totals, not single long frames: Chrome sometimes runs two extensions in
 // a row, and their frames become one.
+// Whatever else the computer is doing can only add time. So of several readings the lowest is the right
+// one, a big saving can be trusted at once, and a small one deserves a second look.
 // Returns the slow ones, and the delay of them all together: ten light extensions add up too.
 export const SLOW_FROM = 50;
 
 export async function findSlow(ids, read) {
   const slow = new Map();
-  // Two readings, and a third one to settle it when they disagree.
-  const sure = async (off) => {
-    const seen = [await read(off), await read(off)];
-    if (Math.abs(seen[0] - seen[1]) > Math.max(40, 0.15 * Math.max(...seen))) seen.push(await read(off));
-    return median(seen);
-  };
-  let base = await sure([]); // the page with everything on, except those already found
+  let base = Math.min(await read([]), await read([])); // the page with everything on, except those already found
   if (base < SLOW_FROM) return { slow, total: 0 };
   const all = base;
   let floor = Infinity; // the page without any extension
   for (let round = 0; round < 3; round++) {
     const known = [...slow.keys()];
-    if (round) base = await sure(known);
+    if (round) base = Math.min(await read(known), await read(known));
     floor = Math.min(floor, await read(ids));
-    if (base - floor < (round ? 90 : SLOW_FROM)) break; // only crumbs are left
-    const saved = async (group) => {
-      const now = await read([...known, ...group]);
-      // Turning off never slows a page down: if the page is slower, the reference was too low.
-      if (now > base + Math.max(40, 0.15 * base)) base = median([base, now, await read(known)]);
+    const crumbs = round ? Math.max(90, 0.2 * (all - floor)) : SLOW_FROM; // not worth another minute
+    if (base - floor < crumbs) floor = Math.min(floor, await read(ids));
+    if (base - floor < crumbs) break;
+    const suspects = new Map(); // and what each one seems to cost
+    const saved = async (group, hope) => {
+      let now = await read([...known, ...group]);
+      if (base - now < hope - 40) now = Math.min(now, await read([...known, ...group]));
       return Math.max(0, base - now);
     };
     const dig = async (group, gain) => {
       if (gain < SLOW_FROM) return;
-      if (group.length === 1) { slow.set(group[0], gain); return; }
+      if (group.length === 1) { suspects.set(group[0], gain); return; }
       const half = group.slice(0, group.length >> 1);
-      const here = Math.min(gain, await saved(half));
+      const here = Math.min(gain, await saved(half, gain));
       await dig(half, here);
       await dig(group.slice(half.length), gain - here);
     };
     await dig(ids.filter((id) => !slow.has(id)), base - floor);
-    // Before accusing: the page must be faster again, twice in a row, with only this one turned off.
-    for (const id of slow.keys()) {
-      if (known.includes(id)) continue;
-      const enough = Math.max(SLOW_FROM * 0.8, slow.get(id) * 0.5, base * 0.08);
-      const alone = [];
-      while (alone.length < 2 && alone.every((ms) => ms >= enough)) alone.push(await saved([id]));
-      if (alone.every((ms) => ms >= enough)) slow.set(id, Math.min(...alone)); else slow.delete(id);
-    }
-    if (round && slow.size === known.length) break; // nothing new, even after a second search
+    if (!suspects.size) break;
+    // Before accusing: turned off alone, does it make the page faster? The page with everything on is
+    // read again around it, since a computer does not stay the same for a whole minute.
+    let on = await read(known);
+    const off = new Map();
+    for (const id of suspects.keys()) off.set(id, await read([...known, id]));
+    on = Math.min(on, await read(known));
+    for (const [id, hope] of suspects) if (on - off.get(id) < hope - 25) off.set(id, Math.min(off.get(id), await read([...known, id])));
+    on = Math.min(on, await read(known));
+    for (const id of suspects.keys()) if (on - off.get(id) >= Math.max(40, on * 0.08)) slow.set(id, on - off.get(id));
+    if (slow.size === known.length) break; // nothing new
   }
   return { slow, total: Math.max(0, all - floor) };
 }
