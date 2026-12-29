@@ -2,6 +2,12 @@
 
 Version numbers follow [Semantic Versioning](https://semver.org). The last number goes up for a fix, the middle one for a new feature, the first one for a change that affects a saved setup.
 
+## 1.4.2 (December 29, 2026)
+
+- **Fixed**: in Vivaldi, the popup was a small strip without any group, and “Page broken?” was missing. Vivaldi tells extensions that no popup is open, even from inside one, so Offtopus drew its full page there. It no longer asks. Thank you to the person who reported it.
+- **Fixed**: the search for what slows your pages missed most of the extensions that work before a page appears, as ad blockers and dark modes often do.
+- **Fixed**: on a busy computer, that search could also name an innocent extension. Whatever else your computer is doing can only add time, so Offtopus now trusts the lowest of several readings.
+
 ## 1.4.1 (December 28, 2026)
 
 - **Fixed**: after a cart, the cashback offer could still show on another page, if you went there in the same tab. It now shows in the cart only.
