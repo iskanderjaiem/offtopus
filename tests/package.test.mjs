@@ -41,5 +41,8 @@ for (const path of [...Object.values(manifest.icons), manifest.action.default_po
   ok(existsSync(new URL(path, root)), `${path} exists`);
 }
 
+// The popup and the full page are the same page, except for the class that tells them apart.
+ok(read('popup.html') === read('app.html').replace('<html lang="en">', '<html lang="en" class="popup">'), 'popup.html and app.html only differ by one class');
+
 console.log(`${n - failed} of ${n} correct`);
 if (failed) process.exitCode = 1;
