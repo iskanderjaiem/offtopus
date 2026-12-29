@@ -19,9 +19,33 @@ export const Switch = ({ on, partial, label, disabled, onFlip }) => html`
 
 // The smallest picture that stays sharp on this screen, or else the largest.
 const sharp = (icons, size) => icons.filter((i) => i.size >= size * devicePixelRatio * 0.9).sort((a, b) => a.size - b.size)[0] || icons.reduce((a, b) => (b.size > a.size ? b : a));
+// A black icon cannot be seen on a dark tile, nor a white one on a light tile. Those get an edge, in app.css.
+const tones = new Map();
+let paper;
+function toneOf(img) {
+  if (tones.has(img.src)) return tones.get(img.src);
+  let tone = 'dark'; // if it cannot be read: better an edge too many
+  try {
+    paper ??= new OffscreenCanvas(16, 16).getContext('2d', { willReadFrequently: true });
+    paper.clearRect(0, 0, 16, 16);
+    paper.drawImage(img, 0, 0, 16, 16);
+    const { data } = paper.getImageData(0, 0, 16, 16);
+    let [light, seen] = [0, 0];
+    for (let i = 0; i < data.length; i += 4) {
+      seen += data[i + 3];
+      light += data[i + 3] * (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]);
+    }
+    const mean = light / (seen || 1); // from 0 to 255
+    tone = mean < 64 ? 'dark' : mean > 224 ? 'light' : 'fine';
+  } catch { /* see above */ }
+  tones.set(img.src, tone);
+  return tone;
+}
+const setTone = ({ currentTarget: img }) => { img.dataset.tone = toneOf(img); };
+
 export const ExtIcon = ({ e, size = 26 }) => {
   const url = e.icons?.length ? sharp(e.icons, size).url : null;
-  return url ? html`<img class="ext-icon" src=${url} width=${size} height=${size} alt="" draggable=${false}/>` : html`<span class="ext-icon none" aria-hidden="true">${[...e.name.trim()][0]}</span>`;
+  return url ? html`<img class="ext-icon" src=${url} width=${size} height=${size} alt="" draggable=${false} onLoad=${setTone}/>` : html`<span class="ext-icon none" aria-hidden="true">${[...e.name.trim()][0]}</span>`;
 };
 
 // Short name, unless two extensions share it.

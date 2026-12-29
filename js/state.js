@@ -32,7 +32,18 @@ export const S = {
   view: 'home', query: '', open: null, voice: null, toast: null, menu: null, drag: null, renaming: null,
   weighing: null, hunt: null, cart: null, clear: null, halfway: null, tab: null, lost: 0, advice: null, ready: false, unread: false, unsynced: false,
   past: null, list: null, sight: null,
+  find: false, map: false, deep: false, loose: false,
 };
+
+// The search bar takes the best place of the popup. With few extensions, all in sight, it starts put away:
+// a magnifier stays, and the first letter typed brings it back.
+const FEW = 10;
+export const barAway = () => (S.settings.bar || (S.exts.length < FEW ? 'away' : 'shown')) === 'away';
+export const barHidden = () => IS_POPUP && barAway() && !S.find && !S.query && !S.voice;
+
+// With more groups than that, the map would be cut off at the bottom of the popup: it starts as a single
+// line. Without the search bar, there is room for one more.
+export const crowded = () => IS_POPUP && S.groups.filter((g) => g.items.length || g.mine).length > (barAway() ? 6 : 5);
 
 let paint = () => {};
 let queued = false;
@@ -118,8 +129,16 @@ const reloadPage = () => ({ label: L.reload, run: () => { chrome.tabs.reload(S.t
 export const offerReload = (text = L.report.lit) => toast(text, [reloadPage()]);
 const takeBack = (run) => ({ label: L.undo, run: () => { set({ toast: null }); run(); } });
 
+let changing = null; // the change under way
+
 // force: even if sleeping tabs are lost.
-export async function run(steps, unknown = [], byHand = true, force = false) {
+export function run(steps, unknown = [], byHand = true, force = false) {
+  const change = carryOut(steps, unknown, byHand, force).finally(() => { if (changing === change) changing = null; });
+  changing = change;
+  return change;
+}
+
+async function carryOut(steps, unknown, byHand, force) {
   const cuts = steps.some((s) => !s.on && !s.delay && s.ids.length);
   // Turning off what a site had paused means you no longer want it to come back by itself.
   const over = steps.filter((s) => !s.on && !s.delay).flatMap((s) => (s.all ? S.exts.map((e) => e.id) : s.targets.flatMap(itemsOf))).filter((id) => S.held[id] === 'off');
@@ -337,7 +356,15 @@ export function everythingOff() {
   const cut = (S.memory['*'] || []).filter((id) => S.byId.has(id));
   return cut.length > 0 && cut.every((id) => !S.byId.get(id).enabled);
 }
-export const flipAll = () => run(order(everythingOff() ? 'on' : 'off', { all: true, restore: everythingOff() }));
+// The button does what it says, to all that is on by then: a change may still be under way.
+export async function flipAll() {
+  const back = everythingOff();
+  const before = changing;
+  await before?.catch(() => {});
+  const steps = order(back ? 'on' : 'off', { all: true, restore: back });
+  // Pressed twice: the second time, there is nothing left to do, nor to say.
+  if (!before || steps[0].ids.length) await run(steps);
+}
 
 // Weighing
 
@@ -620,6 +647,16 @@ export async function setHoursOf(key, hours) {
 export async function dismiss(key, days = 180) {
   const dismissed = await update('dismissed', (d) => { d[key] = Date.now() + days * DAY; return d; });
   set({ dismissed, advice: null });
+}
+
+// Put away for good. If it already was, it only closes again.
+export async function foldBar() {
+  const { bar } = S.settings;
+  const known = barAway();
+  set({ find: false, query: '' });
+  if (known) return;
+  await saveSettings({ bar: 'away' });
+  toast(L.bar.away, [{ label: L.undo, run: () => { set({ toast: null }); saveSettings({ bar }); } }]);
 }
 
 export async function saveSettings(patch) {

@@ -38,8 +38,10 @@ function Minis({ exts }) {
   const room = exts.length > 5 ? 4 : 5;
   const order = [...exts].sort((a, b) => b.enabled - a.enabled);
   if (!exts.length) return html`<span class="sub">${L.tile.empty}</span>`;
+  const [only, ...others] = exts;
   return html`<span class="minis">${order.slice(0, room).map((e) => html`<span class=${`mini${e.enabled ? ' on' : ''}${S.drag?.id === e.id ? ' moving' : ''}`} key=${e.id} data-id=${e.id} title=${label(e)}><${ExtIcon} e=${e} size=${16}/></span>`)}
-    ${exts.length > room && html`<span class="sub">+${exts.length - room}</span>`}</span>`;
+    ${exts.length > room && html`<span class="sub">+${exts.length - room}</span>`}
+    ${!others.length && html`<span class="sub only">${label(only)}</span>`}</span>`;
 }
 
 // Nothing else on screen says that extensions can be moved.
@@ -87,9 +89,11 @@ export function Tiles({ scroller }) {
     cancel: () => set({ drag: null }),
   }), []);
   const groups = (S.drag?.groups || S.groups).filter((g) => g.items.length || g.mine || S.renaming === g.id || S.drag?.shown?.has(g.id));
+  // Two by two in the popup: the last button takes a whole line rather than half of one.
+  const alone = IS_POPUP && groups.filter((g) => g.id !== S.open).length % 2 === 0;
   return html`<div class="tiles" ref=${ref}>
       ${groups.map((g) => html`<${Tile} key=${g.id} g=${g}/>`)}
-      <button type="button" class="new-tile" onClick=${() => addGroup()}><${Icon} name="plus" size=${15}/>${L.tile.add}</button>
+      <button type="button" class=${`new-tile${alone ? ' alone' : ''}`} onClick=${() => addGroup()}><${Icon} name="plus" size=${15}/>${L.tile.add}</button>
     </div>
     ${S.drag?.kind === 'ext' && html`<div class=${`drop-new${S.drag.onNew ? ' over' : ''}`}>${L.tile.drop}</div>`}`;
 }
